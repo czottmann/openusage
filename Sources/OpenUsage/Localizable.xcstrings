@@ -1280,6 +1280,16 @@
         }
       }
     },
+    "Enter a Mistral API key for the workspace you use with Vibe. OpenUsage stores it in Keychain. Session and Weekly are personal. Monthly can cover your organization if you have permission." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入你使用 Vibe 的工作区的 Mistral API 密钥。OpenUsage 会将密钥存储在钥匙串中。会话和每周限额仅适用于你个人。如果你有相应权限，每月预算可能涵盖整个组织。"
+          }
+        }
+      }
+    },
     "Enter an API key from your %@ account. It’s stored in your Keychain." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1882,6 +1892,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分钟"
+          }
+        }
+      }
+    },
+    "Mistral denied access to the Vibe budget. Check your seat and permissions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 拒绝访问 Vibe 预算。请检查你的席位和权限。"
           }
         }
       }
@@ -3728,6 +3748,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本周"
+          }
+        }
+      }
+    },
+    "This account has no included Mistral Vibe budget." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户不含 Mistral Vibe 预算。"
           }
         }
       }
