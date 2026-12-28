@@ -38,6 +38,7 @@ Usage history:
 
 - [Grok Build](providers.md#grok-build) reads today and yesterday every refresh, and each older day until
   one read of it succeeds.
+- [OpenAI API](providers.md#openai-api) reads the current UTC month on every refresh.
 - [Ollama](providers.md#ollama), [ChatGPT](providers.md#chatgpt), and
   [OpenRouter](providers.md#openrouter) read it hourly, at the start of a UTC day, and on ⌘R.
 

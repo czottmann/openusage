@@ -47,6 +47,7 @@ The app updates itself with signed, notarized [Sparkle](docs/updates.md) updates
 - **[Mistral Vibe](docs/providers.md#mistral-vibe)**: 5-hour session, weekly and monthly budgets when available
 - **[Muse Code](docs/providers.md#muse-code)**: session, weekly
 - **[Ollama](docs/providers.md#ollama)**: session, weekly, monthly, extra usage, daily usage and tokens
+- **[OpenAI API](docs/providers.md#openai-api)**: organization-wide USD costs for today and this month (UTC)
 - **[OpenCode](docs/providers.md#opencode)**: session, weekly, monthly via Console sign-in or a Go API key
 - **[OpenRouter](docs/providers.md#openrouter)**: balance, spend, key limit, budget
 - **[Vercel](docs/providers.md#vercel)**: Token Pass monthly usage, 5-hour window and AI Gateway balance. Sign-in checks listed teams even if Vercel can’t find your profile.

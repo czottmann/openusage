@@ -191,6 +191,7 @@ final class AccountProviderRuntime: ProviderRuntime {
             case .mistralAPI, .mistralVibe: try await refreshMistral(credential)
             case .muse: try await refreshMuse(credential)
             case .ollama: try await refreshOllama(credential)
+            case .openAIAPI: try await refreshOpenAI(credential)
             case .opencodeGo: try await refreshOpenCode(credential)
             case .openrouter: try await refreshOpenRouter(credential)
             case .vercel: try await refreshVercel(credential)

@@ -398,6 +398,9 @@ final class WidgetDataStore {
         case .values(_, let values, let expiriesAt):
             var data = descriptor.sample
             data.values = values
+            if let text = descriptor.providerKind.subcentCost(values.first?.number) {
+                data.valueTextOverride = text
+            }
             data.limit = nil
             data.expiriesAt = expiriesAt
             data.hasData = !data.values.isEmpty

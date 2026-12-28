@@ -117,7 +117,8 @@ struct UsageBreakdownContent: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 14) {
-            UsageSummary(title: breakdown.archivedTitle() ?? String(localized: breakdown.window.title), figures: breakdown.figures)
+            let figures = provider.kind.subcentCost(breakdown.totals[.spend]).map { [$0] } ?? breakdown.figures
+            UsageSummary(title: breakdown.archivedTitle() ?? String(localized: breakdown.window.title), figures: figures)
             if !breakdown.tokenParts.isEmpty {
                 TokenMix(parts: breakdown.tokenParts, fillsTotal: breakdown.tokenPartsFillTotal)
             }

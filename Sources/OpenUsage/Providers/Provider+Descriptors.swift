@@ -122,6 +122,11 @@ extension Provider {
                 history("last30", .window(.lastDays(30), .usageValue, then: .tokens)),
                 history("requests", title: "Requests", .measure(.requests, over: .lastDays(30)))
             ]
+        case .openAIAPI:
+            [
+                history("today", .window(.today, .spend)),
+                history("month", .window(.thisMonth, .spend))
+            ]
         case .opencodeGo:
             [
                 percent("session", "Session", startsOnFirstUse: true),

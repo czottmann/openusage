@@ -22,6 +22,7 @@ How each provider signs in and what its card shows.
 | Mistral Vibe | API key | Session, Weekly, Monthly |
 | Muse Code | Device code (Meta) | Session, Weekly |
 | Ollama | API key | Session, Weekly, Monthly, Extra Usage, Today, Yesterday, Last 30 Days, Requests |
+| OpenAI API | Restricted Admin API key | Today, This Month |
 | OpenCode | Device code (OpenCode Console) or Go API key | Session, Weekly, Monthly |
 | OpenRouter | Management API key, or a standard API key | Balance, Today, Yesterday, This Week, This Month, Prior 30 Days, Key Limit, Budget, Free Requests |
 | Vercel | Device code (Vercel), or an AI Gateway API key | Session, Monthly, Extra Usage |
@@ -245,6 +246,18 @@ counts the last 30 days. A legacy plan reports only requests, so its card shows 
 
 The card reads all 30 days after a launch, then today and yesterday once an hour, at the start of a
 UTC day, and on ⌘R.
+
+## OpenAI API
+
+Create a restricted [Admin API key](https://platform.openai.com/settings/organization/admin-keys).
+Set **Usage API Scope** to **Read**. Paste the key in Accounts. OpenUsage stores it in Keychain.
+A project key or a ChatGPT sign-in cannot read organization costs.
+
+Today and This Month show USD costs for the entire organization, across all projects. OpenUsage
+adds the daily amounts from the [Costs API](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs).
+Both periods start at midnight UTC. The month starts on the first day of the calendar month.
+An empty day counts as zero. A missing day or failed page fails the refresh.
+OpenUsage does not estimate spend or read a prepaid balance.
 
 ## OpenCode
 
