@@ -261,7 +261,9 @@ private struct APIKeyStep: View {
         SheetHeader(
             provider: provider,
             title: String(localized: "Add \(provider.displayName)"),
-            message: String(localized: "Enter an API key from your \(provider.displayName) account. It’s stored in your Keychain."),
+            message: provider == .mistralVibe
+                ? String(localized: "Enter a Mistral API key for the workspace you use with Vibe. OpenUsage stores it in Keychain. Session and Weekly are personal. Monthly can cover your organization if you have permission.")
+                : String(localized: "Enter an API key from your \(provider.displayName) account. It’s stored in your Keychain."),
             link: Link("Get Your API Key", destination: keyPage)
         )
         Form {

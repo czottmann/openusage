@@ -51,7 +51,7 @@ If Claude reports only Weekly, it appears on its own. If Session becomes availab
 | Grok | Weekly |
 | Grok Build | Total Usage |
 | Ollama | First available of Session, Weekly, Monthly, or Extra Usage |
-| OpenCode | Session, Weekly, and Monthly |
+| Mistral Vibe, OpenCode | Session, Weekly, and Monthly |
 | OpenRouter | Balance |
 | Vercel | Session and Monthly |
 

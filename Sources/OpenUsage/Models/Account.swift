@@ -17,6 +17,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
     case copilot
     case devin
     case grok
+    case mistralVibe = "mistral-vibe"
     case muse
     case ollama
     case opencodeGo = "opencode"
@@ -35,6 +36,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .copilot: "Copilot"
         case .devin: "Devin"
         case .grok: "Grok"
+        case .mistralVibe: "Mistral Vibe"
         case .muse: "Muse Code"
         case .ollama: "Ollama"
         case .opencodeGo: "OpenCode"
@@ -80,6 +82,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
                         .init(label: "Usage Dashboard", url: URL(string: "https://github.com/settings/billing")!)]
         case .devin: [.init(label: "Usage Dashboard", url: URL(string: "https://app.devin.ai/settings/plans")!)]
         case .grok: [.init(label: "Usage Dashboard", url: URL(string: "https://grok.com/?_s=usage")!)]
+        case .mistralVibe: [.init(label: "API Keys", url: MistralUsageClient.keysPage)]
         case .muse: [.init(label: "Usage Dashboard", url: URL(string: "https://dev.meta.ai/usage")!)]
         case .ollama: [.init(label: "Usage Dashboard", url: URL(string: "https://ollama.com/settings")!),
                        .init(label: "API Keys", url: URL(string: "https://ollama.com/settings/keys")!)]
@@ -100,6 +103,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .claude, .codex, .cursor, .amp, .antigravity, .devin, .grok, .muse: [.oauth]
         case .capy: [.apiKey(keyPage: URL(string: "https://capy.ai/settings/api")!)]
         case .copilot: [.oauth, .organizationToken]
+        case .mistralVibe: [.apiKey(keyPage: MistralUsageClient.keysPage)]
         case .ollama: [.apiKey(keyPage: URL(string: "https://ollama.com/settings/keys")!)]
         case .opencodeGo: [.oauth, .apiKey(keyPage: URL(string: "https://opencode.ai/console")!)]
         case .openrouter: [.apiKey(keyPage: URL(string: "https://openrouter.ai/settings/management-keys")!)]
