@@ -37,6 +37,7 @@ extension LayoutStore {
         case .amp: ["agent", "orbHours"]
         case .capy: ["credits"]
         case .devin: ["weekly", "extra"]
+        case .mistralAPI: ["monthly"]
         case .mistralVibe, .opencodeGo: ["session", "weekly", "monthly"]
         case .openrouter: ["balance"]
         case .vercel: ["session", "monthly"]

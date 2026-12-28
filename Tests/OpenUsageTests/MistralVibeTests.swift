@@ -32,7 +32,7 @@ final class MistralVibeTests: XCTestCase {
     func testMonthlyOnlyAcceptsNumbersAndNumericStrings() throws {
         for value in ["42.5", #""42.5""#] {
             let body = #"{"vibe_budget":{"usage_percentage":\#(value),"reset_at":"2026-08-01T00:00:00Z"}}"#
-            let usage = try MistralUsageMapper.vibe(Data(body.utf8))
+            let usage = try MistralUsageMapper.vibe.map(Data(body.utf8))
             XCTAssertEqual(usage.lines, [
                 .percent("Monthly", 42.5, resetsAt: ProviderParse.date("2026-08-01T00:00:00Z"), periodMs: MetricPeriod.monthMs)
             ])
@@ -44,7 +44,7 @@ final class MistralVibeTests: XCTestCase {
         {"vibe_budget":{"usage_percentage":8,"reset_at":"2026-08-01T00:00:00Z",
             "windows":[{"name":"5h","usage_percentage":0,"resets_at":null}]}}
         """#
-        let lines = try MistralUsageMapper.vibe(Data(body.utf8)).lines
+        let lines = try MistralUsageMapper.vibe.map(Data(body.utf8)).lines
         XCTAssertEqual(lines.map(\.label), ["Session", "Monthly"])
         XCTAssertEqual(lines.first, .percent("Session", 0, periodMs: MetricPeriod.sessionMs))
     }
@@ -55,7 +55,7 @@ final class MistralVibeTests: XCTestCase {
             #"{"vibe_budget":{"usage_percentage":true,"reset_at":"2026-08-01T00:00:00Z"}}"#,
             #"{"vibe_budget":{"usage_percentage":20,"reset_at":"bad date"}}"#
         ] {
-            XCTAssertThrowsError(try MistralUsageMapper.vibe(Data(body.utf8))) { error in
+            XCTAssertThrowsError(try MistralUsageMapper.vibe.map(Data(body.utf8))) { error in
                 XCTAssertEqual(error as? ProviderError, .invalidResponse)
             }
         }
@@ -79,11 +79,11 @@ final class MistralVibeTests: XCTestCase {
             let body = #"{"vibe_budget":{"initial_budget":\#(amount),"usage_percentage":0,"reset_at":"2026-08-01T00:00:00Z"}}"#
             let data = Data(body.utf8)
             if amount == "100" {
-                XCTAssertEqual(try MistralUsageMapper.vibe(data).lines, [
+                XCTAssertEqual(try MistralUsageMapper.vibe.map(data).lines, [
                     .percent("Monthly", 0, resetsAt: ProviderParse.date("2026-08-01T00:00:00Z"), periodMs: MetricPeriod.monthMs)
                 ])
             } else {
-                XCTAssertThrowsError(try MistralUsageMapper.vibe(data)) { error in
+                XCTAssertThrowsError(try MistralUsageMapper.vibe.map(data)) { error in
                     XCTAssertEqual(error as? ProviderError, .unavailable("This account has no included Mistral Vibe budget."))
                 }
             }

@@ -188,7 +188,7 @@ final class AccountProviderRuntime: ProviderRuntime {
             case .copilot: try await refreshCopilot(credential)
             case .devin: try await refreshDevin(credential)
             case .grok: try await refreshGrok(credential)
-            case .mistralVibe: try await refreshMistralVibe(credential)
+            case .mistralAPI, .mistralVibe: try await refreshMistral(credential)
             case .muse: try await refreshMuse(credential)
             case .ollama: try await refreshOllama(credential)
             case .opencodeGo: try await refreshOpenCode(credential)
@@ -353,14 +353,18 @@ final class AccountProviderRuntime: ProviderRuntime {
         return try await cursorUsage(usage, client: CursorUsageClient(http: http, accessToken: tokens.accessToken))
     }
 
-    private func refreshMistralVibe(_ credential: AccountCredential) async throws -> ProviderUsage {
+    private func refreshMistral(_ credential: AccountCredential) async throws -> ProviderUsage {
         guard case .apiKey(let key) = credential else { throw ProviderError.invalidResponse }
         let response = try await MistralUsageClient(http: http).fetchBudget(apiKey: key)
         if response.statusCode == 403, ProviderError.isAuthFailure(response) {
+            if account.kind == .mistralAPI {
+                throw ProviderError.unavailable("Mistral denied access to the API budget. Check your seat and permissions.")
+            }
             throw ProviderError.unavailable("Mistral denied access to the Vibe budget. Check your seat and permissions.")
         }
-        try ProviderError.requireSuccess(response, kind: .mistralVibe)
-        return try MistralUsageMapper.vibe(response.body)
+        try ProviderError.requireSuccess(response, kind: account.kind)
+        let mapper: MistralUsageMapper = account.kind == .mistralAPI ? .api : .vibe
+        return try mapper.map(response.body)
     }
 
     private func refreshOllama(_ credential: AccountCredential) async throws -> ProviderUsage {

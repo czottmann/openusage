@@ -18,6 +18,7 @@ How each provider signs in and what its card shows.
 | Copilot organization | Organization and token | Org Credits, Org Spend |
 | Devin | Browser (devin.ai) | Daily, Weekly, Extra Usage |
 | Grok | Device code (xAI) | Weekly, Extra Usage |
+| Mistral API | API key | Monthly |
 | Mistral Vibe | API key | Session, Weekly, Monthly |
 | Muse Code | Device code (Meta) | Session, Weekly |
 | Ollama | API key | Session, Weekly, Monthly, Extra Usage, Today, Yesterday, Last 30 Days, Requests |
@@ -194,6 +195,18 @@ beyond the included pool).
 - Weekly is the shared pool. Extra Usage shows the pay-as-you-go cap and hides when there is no cap
   or a $0 one.
 - A team account has no personal quota. Its card shows the plan and says so.
+
+## Mistral API
+
+Paste a [Mistral API key](https://console.mistral.ai/api-keys) for your workspace. You can use
+the same key for a separate Mistral Vibe account.
+
+Monthly shows the percentage used and the reset time for the included API budget
+(`api_budget` in the [billing API](https://docs.mistral.ai/api/endpoint/beta/billing)).
+It excludes Vibe and pay-as-you-go usage. If you have no included budget, OpenUsage shows a message.
+
+With the `see_org_inference_usage` permission, you see the organization's budget. Otherwise,
+you see your own budget. On a plan with seats, you need a seat with a budget for the current month.
 
 ## Mistral Vibe
 

@@ -1290,6 +1290,16 @@
         }
       }
     },
+    "Enter a Mistral API key for your workspace. OpenUsage stores it in Keychain. Monthly shows the API budget included for you or your seat. With permission, it shows your organization's budget instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入你的工作区的 Mistral API 密钥。OpenUsage 会将密钥存储在钥匙串中。每月用量显示你个人或席位所含的 API 预算。如果你有相应权限，则显示整个组织的预算。"
+          }
+        }
+      }
+    },
     "Enter an API key from your %@ account. It’s stored in your Keychain." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1892,6 +1902,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分钟"
+          }
+        }
+      }
+    },
+    "Mistral denied access to the API budget. Check your seat and permissions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 拒绝访问 API 预算。请检查你的席位和权限。"
           }
         }
       }
@@ -3748,6 +3768,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本周"
+          }
+        }
+      }
+    },
+    "This account has no included Mistral API budget." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户不含 Mistral API 预算。"
           }
         }
       }

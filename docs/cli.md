@@ -122,6 +122,7 @@ account's right-click menu.
 | Copilot organization | `copilot` | `orgCredits`, `orgSpend` |
 | Devin | `devin` | `daily`, `weekly`, `extraUsageBalance` |
 | Grok | `grok` | `weekly` |
+| Mistral API | `mistral-api` | `monthly` |
 | Mistral Vibe | `mistral-vibe` | `session`, `weekly`, `monthly` |
 | Muse Code | `muse` | `session`, `weekly` |
 | Ollama | `ollama` | `session`, `weekly`, `monthly`, `purchasedCredits` |

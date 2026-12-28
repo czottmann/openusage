@@ -26,6 +26,7 @@ final class MenuBarSelectionTests: QuietWindowTestCase {
         XCTAssertEqual(readings(.claude, [sonnet, .percent("Fable", 80)]), ["Sonnet"])
         XCTAssertEqual(readings(.antigravity, [session, weekly, .percent("Claude", 50)]), ["Gemini 5h", "Gemini Weekly"])
         XCTAssertEqual(readings(.antigravity, [weekly, .percent("Claude", 50)]), ["Gemini Weekly"])
+        XCTAssertEqual(readings(.mistralAPI, [monthly]), ["Monthly"])
         XCTAssertEqual(readings(.mistralVibe, [session, weekly, monthly]), ["Session", "Weekly", "Monthly"])
         XCTAssertEqual(readings(.opencodeGo, [session, weekly, monthly]), ["Session", "Weekly", "Monthly"])
         XCTAssertEqual(readings(.opencodeGo, [session, monthly]), ["Session", "Monthly"])
