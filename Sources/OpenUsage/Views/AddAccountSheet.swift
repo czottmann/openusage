@@ -257,13 +257,22 @@ private struct APIKeyStep: View {
     let keyPage: URL
     let cancel: () -> Void
 
+    private var message: String {
+        switch provider {
+        case .mistralAPI:
+            String(localized: "Enter a Mistral API key for your workspace. OpenUsage stores it in Keychain. Monthly shows the API budget included for you or your seat. With permission, it shows your organization's budget instead.")
+        case .mistralVibe:
+            String(localized: "Enter a Mistral API key for the workspace you use with Vibe. OpenUsage stores it in Keychain. Session and Weekly are personal. Monthly can cover your organization if you have permission.")
+        default:
+            String(localized: "Enter an API key from your \(provider.displayName) account. It’s stored in your Keychain.")
+        }
+    }
+
     var body: some View {
         SheetHeader(
             provider: provider,
             title: String(localized: "Add \(provider.displayName)"),
-            message: provider == .mistralVibe
-                ? String(localized: "Enter a Mistral API key for the workspace you use with Vibe. OpenUsage stores it in Keychain. Session and Weekly are personal. Monthly can cover your organization if you have permission.")
-                : String(localized: "Enter an API key from your \(provider.displayName) account. It’s stored in your Keychain."),
+            message: message,
             link: Link("Get Your API Key", destination: keyPage)
         )
         Form {
