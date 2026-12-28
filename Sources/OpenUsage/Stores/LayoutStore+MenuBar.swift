@@ -41,7 +41,7 @@ extension LayoutStore {
         case .mistralVibe, .opencodeGo: ["session", "weekly", "monthly"]
         case .openrouter: ["balance"]
         case .vercel: ["session", "monthly"]
-        case .cursor, .copilot, .grok, .ollama: []
+        case .cursor, .copilot, .grok, .ollama, .openAIAPI: []
         }
         let matches = candidates.filter { preferred.contains($0.descriptor.key) }
         if !matches.isEmpty { return Set(matches.map(\.id)) }

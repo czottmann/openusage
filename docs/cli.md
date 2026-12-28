@@ -126,11 +126,13 @@ account's right-click menu.
 | Mistral Vibe | `mistral-vibe` | `session`, `weekly`, `monthly` |
 | Muse Code | `muse` | `session`, `weekly` |
 | Ollama | `ollama` | `session`, `weekly`, `monthly`, `purchasedCredits` |
+| OpenAI API | `openai-api` | None |
 | OpenCode | `opencode` | `session`, `weekly`, `monthly` |
 | OpenRouter | `openrouter` | `balance`, `keyLimit` |
 | Vercel | `vercel` | `session`, `monthly`, `credits` |
 | Z.ai | `zai` | `session`, `weekly`, `webSearches`, `rateLimitResets` |
 
 - ChatGPT `credits` is `0` when the balance is empty, and absent when ChatGPT reports no balance.
+- OpenAI API reports only spend periods, so its `resources` object is empty.
 - Charts, subtitles, badges, layout, and spend periods (such as OpenRouter's today, week, and month)
   aren't in the output.

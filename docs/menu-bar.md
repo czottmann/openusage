@@ -53,6 +53,7 @@ If Claude reports only Weekly, it appears on its own. If Session becomes availab
 | Ollama | First available of Session, Weekly, Monthly, or Extra Usage |
 | Mistral API | Monthly |
 | Mistral Vibe, OpenCode | Session, Weekly, and Monthly |
+| OpenAI API | None by default. Select Today or This Month to show costs. |
 | OpenRouter | Balance |
 | Vercel | Session and Monthly |
 

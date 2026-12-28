@@ -21,6 +21,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
     case mistralVibe = "mistral-vibe"
     case muse
     case ollama
+    case openAIAPI = "openai-api"
     case opencodeGo = "opencode"
     case openrouter
     case vercel
@@ -41,6 +42,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .mistralVibe: "Mistral Vibe"
         case .muse: "Muse Code"
         case .ollama: "Ollama"
+        case .openAIAPI: "OpenAI API"
         case .opencodeGo: "OpenCode"
         case .openrouter: "OpenRouter"
         case .vercel: "Vercel"
@@ -88,6 +90,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .muse: [.init(label: "Usage Dashboard", url: URL(string: "https://dev.meta.ai/usage")!)]
         case .ollama: [.init(label: "Usage Dashboard", url: URL(string: "https://ollama.com/settings")!),
                        .init(label: "API Keys", url: URL(string: "https://ollama.com/settings/keys")!)]
+        case .openAIAPI: [.init(label: "API Keys", url: OpenAIUsageClient.keysPage)]
         case .opencodeGo: [.init(label: "Status Page", url: URL(string: "https://status.opencode.ai/")!),
                            .init(label: "Usage Dashboard", url: URL(string: "https://opencode.ai/console")!)]
         case .openrouter: [.init(label: "Status Page", url: URL(string: "https://status.openrouter.ai/")!),
@@ -107,6 +110,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .copilot: [.oauth, .organizationToken]
         case .mistralAPI, .mistralVibe: [.apiKey(keyPage: MistralUsageClient.keysPage)]
         case .ollama: [.apiKey(keyPage: URL(string: "https://ollama.com/settings/keys")!)]
+        case .openAIAPI: [.apiKey(keyPage: OpenAIUsageClient.keysPage)]
         case .opencodeGo: [.oauth, .apiKey(keyPage: URL(string: "https://opencode.ai/console")!)]
         case .openrouter: [.apiKey(keyPage: URL(string: "https://openrouter.ai/settings/management-keys")!)]
         case .vercel: [.oauth, .apiKey(keyPage: VercelUsageClient.apiKeysPage)]

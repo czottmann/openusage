@@ -259,6 +259,8 @@ private struct APIKeyStep: View {
 
     private var message: String {
         switch provider {
+        case .openAIAPI:
+            String(localized: "Enter a restricted OpenAI Admin API key with read access to the Usage API. OpenUsage stores it in Keychain and reads costs for the entire organization.")
         case .mistralAPI:
             String(localized: "Enter a Mistral API key for your workspace. OpenUsage stores it in Keychain. Monthly shows the API budget included for you or your seat. With permission, it shows your organization's budget instead.")
         case .mistralVibe:

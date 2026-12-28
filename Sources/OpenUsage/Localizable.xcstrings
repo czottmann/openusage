@@ -1300,6 +1300,16 @@
         }
       }
     },
+    "Enter a restricted OpenAI Admin API key with read access to the Usage API. OpenUsage stores it in Keychain and reads costs for the entire organization." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入仅授予 Usage API 读取权限的受限 OpenAI 管理员 API 密钥。OpenUsage 会将密钥存储在钥匙串中，并读取整个组织的费用。"
+          }
+        }
+      }
+    },
     "Enter an API key from your %@ account. It’s stored in your Keychain." : {
       "localizations" : {
         "zh-Hans" : {
