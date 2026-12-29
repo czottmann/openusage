@@ -177,7 +177,8 @@ extension MistralLoginTests {
             let result = await AccountProviderRuntime(account: api, vault: store.credentialVault, http: http).refresh()
             if lifetime == 60 { XCTAssertNoThrow(try result.get()) }
             else { XCTAssertEqual(result.failure?.message, ProviderError.signInExpired(.mistralAPI).localizedDescription) }
-            XCTAssertEqual(http.requests.count, lifetime < 0 ? 1 : 2)
+            XCTAssertEqual(http.requests.filter { $0.url.path != "/v1/billing/subscription" }.count, lifetime < 0 ? 1 : 2)
+            XCTAssertEqual(http.requests.filter { $0.url.path == "/v1/billing/subscription" }.count, lifetime == 60 ? 1 : 0)
             old.refreshToken = "next"
             XCTAssertEqual(try store.credential(for: api.id), .oauth(old))
         }

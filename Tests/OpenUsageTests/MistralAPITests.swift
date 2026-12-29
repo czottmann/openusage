@@ -13,7 +13,7 @@ final class MistralAPITests: XCTestCase {
             XCTAssertEqual(request.headers["x-external-organization-id"], "org")
             XCTAssertEqual(request.headers["x-external-workspace-id"], "ws")
             XCTAssertEqual(request.method, "GET")
-            if request.url.path == "/v1/billing/subscription" { return .json(#"{"plan_name":"TEAM"}"#) }
+            if request.url.path == "/v1/billing/subscription" { return .json(#"{"plan_name":"TEAM","payg_enabled":true,"vibe_payg_enabled":true}"#) }
             XCTAssertEqual(request.url.absoluteString, "https://api.mistral.ai/v1/billing/budget")
             XCTAssertEqual(request.headers["Authorization"], "Bearer sample")
             return .json(#"""
@@ -40,15 +40,85 @@ final class MistralAPITests: XCTestCase {
         try store.remove(vibe.id)
         let remaining = try await runtime.refresh().get()
         XCTAssertEqual(remaining.lines, snapshot.lines)
-        XCTAssertNil(snapshot.plan)
-        XCTAssertNil(remaining.plan)
+        XCTAssertEqual(snapshot.plan, "Team · PAYG")
+        XCTAssertEqual(remaining.plan, snapshot.plan)
         XCTAssertEqual(other.plan, "Team")
-        XCTAssertEqual(http.requests.filter { $0.url.path == "/v1/billing/subscription" }.count, 1)
+        XCTAssertEqual(http.requests.filter { $0.url.path == "/v1/billing/subscription" }.count, 2)
         try store.remove(api.id)
         XCTAssertNil(try vault.load(api.credentialID))
         XCTAssertEqual(other.lines, [
             .percent("Monthly", 77, resetsAt: ProviderParse.date("2026-08-12T00:00:00Z"), periodMs: MetricPeriod.monthMs)
         ])
+    }
+
+    func testOrganizationPlanOnlyAddsExplicitAPIPayAsYouGo() throws {
+        for (body, expected) in [
+            (#"{"plan_name":"FREE","payg_enabled":"true","vibe_payg_enabled":false}"#, "Free · PAYG"),
+            (#"{"plan_name":"INDIVIDUAL","payg_enabled":false,"vibe_payg_enabled":true}"#, "Individual"),
+            (#"{"plan_name":"EDU","payg_enabled":"false"}"#, "Edu"),
+            (#"{"plan_name":"TEAM","enterprise":"true","payg_enabled":true}"#, "Enterprise · PAYG"),
+            (#"{"plan_name":"FREE","enterprise":true}"#, "Enterprise"),
+            (#"{"plan_name":"FREE","payg_enabled":1}"#, "Free"),
+            (#"{"plan_name":"TEAM","vibe_payg_enabled":"true"}"#, "Team")
+        ] {
+            XCTAssertEqual(try MistralUsageMapper.api.plan(Data(body.utf8)), expected)
+        }
+        XCTAssertThrowsError(try MistralUsageMapper.api.plan(Data(#"{"payg_enabled":true}"#.utf8)))
+    }
+
+    func testSubscriptionBackoffKeepsPlanAndBudgetNotice() async throws {
+        let subscription = TestSwitch(HTTPResponse.json(#"{"plan_name":"FREE","payg_enabled":true}"#))
+        let http = RoutingHTTPClient { request in
+            if request.url.path == "/v1/billing/subscription" { return subscription.value }
+            return .json(#"{"api_budget":{"included":false}}"#)
+        }
+        let runtime = try AccountProviderRuntime.forTesting(.mistralAPI, credential: mistralCredential(), http: http)
+        for _ in 0..<3 {
+            runtime.forgetHourlyReads()
+            let snapshot = try await runtime.refresh().get()
+            XCTAssertEqual(snapshot.plan, "Free · PAYG")
+            XCTAssertEqual(snapshot.notice, "This account has no included Mistral API budget.")
+            XCTAssertTrue(snapshot.lines.isEmpty)
+            subscription.value = .status(429, headers: ["retry-after": "120"])
+        }
+        XCTAssertEqual(http.requests.filter { $0.url.path == "/v1/billing/subscription" }.count, 2)
+    }
+
+    func testLinkedCardsShareSubscriptionWaitEvenWhenAnEarlierRequestSucceedsLate() async throws {
+        let clock = TestSwitch(Date())
+        let store = makeAccountStore()
+        let login = mistralCredential(session: UUID())
+        let api = try store.add(kind: .mistralAPI, label: "API", credential: login)
+        let vibe = try store.add(kind: .mistralVibe, label: "Vibe", credential: login)
+        let gate = HeldResponse()
+        let apiHTTP = RoutingHTTPClient { request in
+            if request.url.path == "/v1/billing/subscription" {
+                await gate.hold()
+                return .json(#"{"plan_name":"FREE","payg_enabled":true}"#)
+            }
+            return .json(#"{"api_budget":{"included":true,"usage_percentage":23}}"#)
+        }
+        let vibeHTTP = RoutingHTTPClient { request in
+            if request.url.path == "/v1/billing/subscription" { return .status(429, headers: ["retry-after": "120"]) }
+            return .json(#"{"vibe_budget":{"usage_percentage":12}}"#)
+        }
+        let first = AccountProviderRuntime(account: api, vault: store.credentialVault, http: apiHTTP, now: { clock.value })
+        let second = AccountProviderRuntime(account: vibe, vault: store.credentialVault, http: vibeHTTP, now: { clock.value })
+        let pending = Task { await first.refresh() }
+        await gate.waitUntilHeld()
+        let limited = await second.refresh()
+        await gate.release()
+        let late = try await pending.value.get()
+        XCTAssertNil(try limited.get().plan)
+        XCTAssertEqual(late.plan, "Free · PAYG")
+        first.forgetHourlyReads()
+        let waiting = try await first.refresh().get()
+        XCTAssertEqual(waiting.lines, late.lines)
+        XCTAssertEqual(waiting.plan, late.plan)
+        XCTAssertEqual(apiHTTP.requests.map { $0.url.lastPathComponent }, ["budget", "subscription", "budget"])
+        clock.value.addTimeInterval(120)
+        _ = try await first.refresh().get()
+        XCTAssertEqual(apiHTTP.requests.last?.url.lastPathComponent, "subscription")
     }
 
     func testNumericAndStringPercentagesIncludeBothLimits() async throws {

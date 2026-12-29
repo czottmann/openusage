@@ -211,6 +211,12 @@ You can reuse a Mistral Vibe sign-in for the same user and organization. Choose 
 Separately for a different account. Signing in again updates both linked accounts.
 Removing one keeps the other signed in.
 
+The card shows the organization's plan. It adds PAYG when Mistral reports that API
+pay-as-you-go is active, for example `Free · PAYG`. The prepaid balance and Vibe's
+pay-as-you-go setting do not affect this label. OpenUsage checks the plan hourly and
+on manual refresh. When Mistral limits plan checks, linked API and Vibe accounts wait
+together. Budget and balance updates continue.
+
 Monthly shows the percentage used and the reset time for the included API budget
 (`api_budget` in the [billing API](https://docs.mistral.ai/api/endpoint/beta/billing)).
 Mistral can combine the API and Vibe budgets. In that case the readings can overlap.

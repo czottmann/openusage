@@ -9,6 +9,7 @@ final class MistralSession {
     private(set) var pending: OAuthTokens?
     private var write: Task<Void, Never>?
     var webExpired = false
+    var subscriptionBackoff: RefreshBackoff?
     var renewal: Task<OAuthTokens, Error>?
 
     private init(id: UUID) { self.id = id }
@@ -61,7 +62,7 @@ extension AccountProviderRuntime {
         } catch {
             if isCheckingNewSignIn, case ProviderError.signInExpired = error { throw error }
             budgetError = error
-            result = ProviderUsage(plan: nil, lines: [])
+            result = ProviderUsage(plan: planRead.value, lines: [])
         }
         guard let session = mistralSession, credential.hasMistralWebSession else {
             if let budgetError { throw budgetError }
@@ -152,6 +153,7 @@ extension AccountProviderRuntime {
                 response = try await client.fetch(.budget, for: renewed)
             }
         }
+        let mapper: MistralUsageMapper = kind == .mistralAPI ? .api : .vibe
         var result: ProviderUsage
         if response.statusCode == 403, ProviderError.isAuthFailure(response) {
             let message: LocalizedStringResource = kind == .mistralAPI
@@ -161,10 +163,8 @@ extension AccountProviderRuntime {
             result = ProviderUsage(plan: nil, lines: [], notice: message.english)
         } else {
             try ProviderError.requireSuccess(response, kind: kind)
-            let mapper: MistralUsageMapper = kind == .mistralAPI ? .api : .vibe
             result = try mapper.map(response.body)
         }
-        guard kind == .mistralVibe else { return result }
         // A seat can read its subscription even when access to the budget was denied.
         if planRead.isDue(at: now()), mistralSubscriptionBackoff?.holds(at: now(), forced: true) != true {
             try Task.checkCancellation()
@@ -175,12 +175,18 @@ extension AccountProviderRuntime {
                     throw ProviderError.rateLimited(retryAfter: subscription.retryAfter(now: now()))
                 }
                 try ProviderError.requireSuccess(subscription, kind: kind)
-                mistralSubscriptionBackoff = nil
-                plan = try MistralUsageMapper.plan(subscription.body)
+                // A linked card may have received a rate limit while this request was in flight.
+                if mistralSubscriptionBackoff?.holds(at: now(), forced: true) != true {
+                    mistralSubscriptionBackoff = nil
+                }
+                plan = try mapper.plan(subscription.body)
             } catch {
                 try Task.checkCancellation()
                 if case ProviderError.rateLimited = error {
-                    mistralSubscriptionBackoff = .after(RefreshFailure(error: error), previous: mistralSubscriptionBackoff, now: now())
+                    let previous = mistralSubscriptionBackoff
+                    var next = RefreshBackoff.after(RefreshFailure(error: error), previous: previous, now: now())
+                    if let previous { next.retryAt = max(previous.retryAt, next.retryAt) }
+                    mistralSubscriptionBackoff = next
                 }
                 AppLog.warn(LogTag.plugin(kind.rawValue), "\(account.cardID) subscription unavailable.")
             }
