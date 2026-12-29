@@ -83,12 +83,12 @@ final class MistralWeb: NSObject, WKNavigationDelegate, NSWindowDelegate {
         return reader.balance
     }
 
-    static func remove(_ id: UUID) {
+    static func remove(_ id: UUID, defaults: UserDefaults = .standard, vault: any CredentialVault = KeychainCredentialVault()) {
         parked[id] = nil
         active[id]?.finish(.failure(CancellationError()))
-        let cleanup = MistralWebCleanup(defaults: .standard)
+        let cleanup = MistralWebCleanup(defaults: defaults)
         cleanup.enqueue(id)
-        Task { await cleanup.retry() }
+        Task { await cleanup.retry(vault: vault) }
     }
 
     private func navigate(_ url: URL) async throws -> String {
@@ -303,7 +303,7 @@ struct MistralWebCleanup {
         candidates.remove(id)
     }
 
-    func retry(remove: @MainActor (UUID) async throws -> Void = { id in
+    func retry(vault: any CredentialVault, remove: @MainActor (UUID) async throws -> Void = { id in
         do { try await WKWebsiteDataStore.remove(forIdentifier: id) }
         catch {
             // A just-closed window can retain its store until WebKit releases the view.
@@ -312,20 +312,32 @@ struct MistralWebCleanup {
         }
     }) async {
         for id in pending {
-            guard Self.removing.insert(id).inserted else { continue }
+            // Another retry may have finished this ID while we awaited a different store.
+            guard pending.contains(id), !candidates.contains(id), Self.removing.insert(id).inserted else { continue }
             defer { Self.removing.remove(id) }
             do {
                 // Check even hidden accounts. An unreadable list must defer deletion.
-                struct Reference: Decodable { let mistralSessionID: UUID? }
-                if let data = defaults.data(forKey: AccountStore.storageKey),
-                   try JSONDecoder().decode([Reference].self, from: data).contains(where: { $0.mistralSessionID == id }) {
-                    pending.remove(id)
-                    continue
+                struct Reference: Decodable {
+                    let id: UUID?
+                    let mistralSessionID: UUID?
+                }
+                if let stored = defaults.object(forKey: AccountStore.storageKey) {
+                    guard let data = stored as? Data else { throw CocoaError(.fileReadCorruptFile) }
+                    let references = try JSONDecoder().decode([Reference].self, from: data)
+                    if references.contains(where: { $0.id == id || $0.mistralSessionID == id }) {
+                        pending.remove(id)
+                        continue
+                    }
+                }
+                // A crash can leave a newly saved token without an account. Keep the
+                // reference check, load and deletion together before yielding the main actor.
+                if try vault.load(id)?.mistralSessionID == id {
+                    try vault.delete(id)
                 }
                 try await remove(id)
                 pending.remove(id)
             } catch {
-                AppLog.error(.auth, "Could not remove the Mistral web session. Will retry on launch.")
+                AppLog.error(.auth, "Could not clean up the Mistral sign-in. Will retry on launch.")
             }
         }
     }

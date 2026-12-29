@@ -13,7 +13,8 @@ Keychain items, auth files, logs, databases, or environment variables.
   the admin billing page without sending OAuth tokens there. OpenUsage removes the web store
   when you cancel sign-in or remove the last linked account. If removal fails, OpenUsage keeps
   the store ID in preferences and retries on the next launch. It also tracks unfinished sign-ins
-  by store ID so it can remove abandoned stores after an interruption.
+  by store ID. On launch, it removes an abandoned store and its matching Keychain item only
+  if no saved account references the sign-in. If a read or deletion fails, it retries on launch.
 - For [Antigravity](providers.md#antigravity), Google's CLI stores credentials in a private folder
   for each account under Application Support. OpenUsage saves the profile ID and any reported
   email with the account. Removing the account deletes its private folder. Your usual CLI sign-in

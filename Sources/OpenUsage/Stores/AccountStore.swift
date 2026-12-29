@@ -22,7 +22,7 @@ final class AccountStore {
         defaults: UserDefaults = .standard,
         vault: any CredentialVault = KeychainCredentialVault(),
         hubKeys: any HubKeyVault = KeychainHubKeyVault(),
-        removeWebSession: @escaping @MainActor (UUID) -> Void = MistralWeb.remove,
+        removeWebSession: (@MainActor (UUID) -> Void)? = nil,
         removeProfile: @escaping (UUID) throws -> Void = { try AntigravityCLI().remove(profile: $0) },
         makeID: @escaping () -> UUID = { UUID() }
     ) {
@@ -30,7 +30,7 @@ final class AccountStore {
         credentialVault = vault
         self.hubKeys = hubKeys
         self.makeID = makeID
-        self.removeWebSession = removeWebSession
+        self.removeWebSession = removeWebSession ?? { MistralWeb.remove($0, defaults: defaults, vault: vault) }
         self.removeProfile = removeProfile
         let stored = Self.load(from: defaults)
         accounts = stored.accounts.map { account in
@@ -43,7 +43,7 @@ final class AccountStore {
         hiddenEntries = stored.hiddenEntries
         let cleanup = MistralWebCleanup(defaults: defaults)
         cleanup.recoverInterruptedLogins()
-        if !cleanup.pending.isEmpty { Task { await cleanup.retry() } }
+        if !cleanup.pending.isEmpty { Task { await cleanup.retry(vault: vault) } }
         hubs = defaults.data(forKey: Self.hubsStorageKey).flatMap { data in
             do {
                 return try JSONDecoder().decode([CLIProxyHub].self, from: data)
