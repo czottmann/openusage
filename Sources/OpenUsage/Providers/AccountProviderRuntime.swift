@@ -23,6 +23,7 @@ final class AccountProviderRuntime: ProviderRuntime {
     /// the same one, so a caller that needs a renewal while one is in flight waits for its tokens, and a
     /// caller whose tokens another renewal already replaced takes the stored ones.
     let mistralSession: MistralSession?
+    var readTypeSafe: @MainActor (UUID) async throws -> ProviderUsage = TypeSafeWeb.usage
     var readMistralPrepaid: @MainActor (UUID) async -> MistralPrepaid = MistralWeb.prepaid
     private var renewal: Task<OAuthTokens, Error>?
     /// Tokens a renewal granted that the Keychain refused to save. The provider may already have spent
@@ -142,6 +143,10 @@ final class AccountProviderRuntime: ProviderRuntime {
     }
 
     private func storedCredential() async throws -> AccountCredential {
+        if account.kind == .typesafe {
+            guard let id = account.typeSafeSessionID else { throw refusedCredential }
+            return .typeSafe(id)
+        }
         if account.kind == .antigravity {
             guard let profile = account.antigravityProfile else { throw refusedCredential }
             return .antigravity(profile)
@@ -201,6 +206,7 @@ final class AccountProviderRuntime: ProviderRuntime {
             case .openAIAPI: try await refreshOpenAI(credential)
             case .opencodeGo: try await refreshOpenCode(credential)
             case .openrouter: try await refreshOpenRouter(credential)
+            case .typesafe: try await refreshTypeSafe(credential)
             case .vercel: try await refreshVercel(credential)
             case .zai: try await refreshZAI(credential)
             }
@@ -507,6 +513,7 @@ final class AccountProviderRuntime: ProviderRuntime {
         let usage = try await refresh(credential)
         var snapshot = ProviderSnapshot(provider: provider, plan: usage.plan, lines: usage.lines, notice: usage.notice)
         if case .antigravity(let profile) = credential { snapshot.antigravityProfileID = profile.id }
+        if case .typeSafe(let session) = credential { snapshot.typeSafeSessionID = session }
         if usage.needsMistralSignIn { snapshot.needsMistralSignIn = true }
         snapshot.lineTitles = usage.lineTitles.isEmpty ? nil : usage.lineTitles
         if account.kind == .claude { snapshot.resetGrants = claudeResetGrants(claude.session) }

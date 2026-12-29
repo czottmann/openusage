@@ -54,7 +54,7 @@ If Claude reports only Weekly, it appears on its own. If Session becomes availab
 | Mistral API | Monthly, or Prepaid if Monthly is unavailable |
 | Mistral Vibe, OpenCode | Session, Weekly, and Monthly |
 | OpenAI API | None by default. Select Today or This Month to show costs. |
-| OpenRouter | Balance |
+| OpenRouter, TypeSafe | Balance |
 | Vercel | Session and Monthly |
 
 If none of these readings are available, OpenUsage shows the first available limit or

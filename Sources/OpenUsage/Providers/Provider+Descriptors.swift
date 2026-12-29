@@ -151,6 +151,13 @@ extension Provider {
                 metric("budget", "Budget", limit: 100),
                 metric("freeRequests", "Free Requests", kind: .count, limit: 50)
             ]
+        case .typesafe:
+            [
+                metric("balance", "Balance", valueWord: "left",
+                       export: .init("balance", kind: .balance, unit: "usd", source: .value(kind: .dollars))),
+                metric("cycleSpend", "Cycle Spend", valueWord: "spent",
+                       export: .init("cycleSpend", unit: "usd", source: .value(kind: .dollars)))
+            ]
         case .vercel:
             [
                 percent("session", "Session", startsOnFirstUse: true),

@@ -4,7 +4,8 @@ extension Account {
     var provider: Provider {
         Provider(
             id: cardID, kind: kind, accountLabel: label, organization: organization, domain: domain,
-            hubHost: hub?.host, antigravityProfileID: antigravityProfile?.id, isEnabled: isEnabled
+            hubHost: hub?.host, antigravityProfileID: antigravityProfile?.id,
+            typeSafeSessionID: typeSafeSessionID, isEnabled: isEnabled
         )
     }
 }
@@ -19,6 +20,7 @@ struct Provider: Identifiable, Hashable {
     /// The host of the CLIProxyAPI hub an account is mirrored from.
     var hubHost: String? = nil
     var antigravityProfileID: UUID?
+    var typeSafeSessionID: UUID?
     var isEnabled = true
     var needsAntigravitySignIn: Bool { kind == .antigravity && antigravityProfileID == nil }
     /// A short, distinct mark for each account when the provider has more than one.

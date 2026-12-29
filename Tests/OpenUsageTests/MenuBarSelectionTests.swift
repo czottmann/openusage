@@ -49,6 +49,7 @@ final class MenuBarSelectionTests: QuietWindowTestCase {
         XCTAssertEqual(readings(.devin, [daily, extra]), ["Extra Usage"])
         XCTAssertEqual(readings(.devin, [daily]), ["Daily"])
         let keyLimit = MetricLine.progress(label: "Key Limit", used: 5, limit: 10, format: .dollars)
+        XCTAssertEqual(readings(.typesafe, [.values(label: "Balance", values: zero), .values(label: "Cycle Spend", values: zero)]), ["Balance"])
         XCTAssertEqual(readings(.openrouter, [.values(label: "Balance", values: zero), keyLimit]), ["Balance"])
         XCTAssertEqual(readings(.openrouter, [keyLimit]), ["Key Limit"])
     }

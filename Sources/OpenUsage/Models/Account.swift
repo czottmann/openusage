@@ -24,6 +24,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
     case openAIAPI = "openai-api"
     case opencodeGo = "opencode"
     case openrouter
+    case typesafe
     case vercel
     case zai
 
@@ -45,6 +46,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .openAIAPI: "OpenAI API"
         case .opencodeGo: "OpenCode"
         case .openrouter: "OpenRouter"
+        case .typesafe: "TypeSafe"
         case .vercel: "Vercel"
         case .zai: "Z.ai"
         }
@@ -96,6 +98,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         case .openrouter: [.init(label: "Status Page", url: URL(string: "https://status.openrouter.ai/")!),
                            .init(label: "Usage Dashboard", url: URL(string: "https://openrouter.ai/activity")!),
                            .init(label: "Credits", url: URL(string: "https://openrouter.ai/settings/credits")!)]
+        case .typesafe: [.init(label: "Usage Dashboard", url: TypeSafeWeb.billing)]
         case .vercel: [.init(label: "Status Page", url: URL(string: "https://www.vercel-status.com/")!),
                        .init(label: "Usage Dashboard", url: VercelUsageClient.tokenPassPage)]
         case .zai: [.init(label: "Usage Dashboard", url: URL(string: "https://z.ai/manage-apikey/coding-plan/personal/my-plan")!),
@@ -113,7 +116,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
 
     var authMethods: [ProviderAuthMethod] {
         switch self {
-        case .claude, .codex, .cursor, .amp, .antigravity, .devin, .grok, .muse: [.oauth]
+        case .claude, .codex, .cursor, .amp, .antigravity, .devin, .grok, .muse, .typesafe: [.oauth]
         case .capy: [.apiKey(keyPage: URL(string: "https://capy.ai/settings/api")!)]
         case .copilot: [.oauth, .organizationToken]
         case .mistralAPI, .mistralVibe: [.oauth]
@@ -143,6 +146,7 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
     var antigravityProfile: AntigravityProfile?
     /// Only Mistral can share a Keychain item across two dashboard accounts.
     var mistralSessionID: UUID?
+    var typeSafeSessionID: UUID?
     var credentialID: UUID { kind.otherMistralProvider == nil ? id : mistralSessionID ?? id }
     let addedAt: Date
     /// A disabled account keeps its place, name, settings, and sign-in, but isn't refreshed or shown.
@@ -171,7 +175,7 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, label, organization, domain, hub, antigravityProfile, mistralSessionID, addedAt, isEnabled
+        case id, kind, label, organization, domain, hub, antigravityProfile, mistralSessionID, typeSafeSessionID, addedAt, isEnabled
     }
 
     init(from decoder: Decoder) throws {
@@ -185,6 +189,9 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
         antigravityProfile = try container.decodeIfPresent(AntigravityProfile.self, forKey: .antigravityProfile)
         if kind.otherMistralProvider != nil {
             mistralSessionID = try container.decodeIfPresent(UUID.self, forKey: .mistralSessionID)
+        }
+        if kind == .typesafe {
+            typeSafeSessionID = try container.decodeIfPresent(UUID.self, forKey: .typeSafeSessionID)
         }
         addedAt = try container.decode(Date.self, forKey: .addedAt)
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
@@ -216,12 +223,13 @@ enum AccountCredential: Codable, Sendable, Equatable {
     case oauth(OAuthTokens)
     case apiKey(String)
     case antigravity(AntigravityProfile)
+    case typeSafe(UUID)
 
     var signInIdentity: String? {
         switch self {
         case .oauth(let tokens): tokens.extras[OAuthTokens.identityKey]
         case .antigravity(let profile): profile.email?.lowercased()
-        case .apiKey: nil
+        case .apiKey, .typeSafe: nil
         }
     }
 

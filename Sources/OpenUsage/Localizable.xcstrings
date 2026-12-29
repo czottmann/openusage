@@ -750,6 +750,16 @@
         }
       }
     },
+    "Check Billing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看账单"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1126,6 +1136,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自定菜单栏"
+          }
+        }
+      }
+    },
+    "Cycle Spend" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本周期支出"
           }
         }
       }
@@ -1539,6 +1559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全局快捷键"
+          }
+        }
+      }
+    },
+    "Google sign-in is unavailable in OpenUsage. Use your TypeSafe email sign-in instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenUsage 不支持通过 Google 登录。请使用 TypeSafe 邮箱登录。"
           }
         }
       }
@@ -3456,6 +3486,16 @@
         }
       }
     },
+    "Sign in with your TypeSafe email in the OpenUsage window, then click Check Billing. Google sign-in is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 OpenUsage 窗口中使用 TypeSafe 邮箱登录，然后点按“查看账单”。无法使用 Google 登录。"
+          }
+        }
+      }
+    },
     "Sign-in callback not found." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4118,6 +4158,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重试"
+          }
+        }
+      }
+    },
+    "TypeSafe needs to verify your browser. Sign in again to continue." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TypeSafe 需要验证你的浏览器。请重新登录以继续。"
           }
         }
       }
