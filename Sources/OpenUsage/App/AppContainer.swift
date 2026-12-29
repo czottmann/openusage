@@ -110,17 +110,28 @@ final class AppContainer {
                 throw ProviderError.unavailable("That's a different account. Sign in to this one, or use Add New Account.")
             }
         }
-        if let signedIn = credential.signInIdentity,
-           let savedIdentity = try? accounts.credential(for: account.id)?.signInIdentity, savedIdentity != signedIn {
+        if credential.signInIdentity != nil || account.mistralSessionID != nil,
+           let savedIdentity = try accounts.savedIdentity(for: account), savedIdentity != credential.signInIdentity {
             throw ProviderError.unavailable("That's a different account. Sign in to this one, or use Add New Account.")
         }
         try accounts.checkForDuplicate(credential, kind: account.kind, organization: account.organization, excluding: account.id)
         // The new sign-in reads into its own runtime and vault: the previous sign-in's history and plan
         // can't be reused, and a refused token can't fall back on the stored one.
         let provisional = InMemoryCredentialVault()
-        try provisional.save(credential, for: account.id)
-        let replacement = AccountProviderRuntime(account: account, vault: provisional, http: runtime.http, claudeSessions: claudeSessions)
+        var candidate = account
+        candidate.mistralSessionID = credential.mistralSessionID
+        let sharesSession = candidate.mistralSessionID != nil && accounts.accounts.contains { $0.credentialID == candidate.credentialID }
+        // Reusing a live Mistral sign-in must rotate its token in the shared Keychain item.
+        if !sharesSession { try provisional.save(credential, for: candidate.credentialID) }
+        let candidateVault: any CredentialVault = sharesSession ? accounts.credentialVault : provisional
+        defer {
+            if let session = candidate.mistralSessionID, !accounts.accounts.contains(where: { $0.credentialID == session }) {
+                MistralSession.forget(session)
+            }
+        }
+        let replacement = AccountProviderRuntime(account: candidate, vault: candidateVault, http: runtime.http, claudeSessions: claudeSessions)
         replacement.antigravityUsage = runtime.antigravityUsage
+        replacement.readMistralPrepaid = runtime.readMistralPrepaid
         replacement.isCheckingNewSignIn = true
         let snapshot: ProviderSnapshot
         do {
@@ -137,9 +148,10 @@ final class AppContainer {
                 throw ProviderError.unavailable("This account’s sign-in changed while OpenUsage was checking it. Try again.")
             }
             // A read can renew the sign-in, so what's saved is what the read ended on.
-            try accounts.replaceCredential(provisional.load(account.id) ?? credential, for: account.id)
+            guard let checked = try candidateVault.load(candidate.credentialID) else { throw CredentialVaultError.missingCredential }
+            try accounts.replaceCredential(checked, for: account.id)
             replacement.adopt(accounts.credentialVault)
-            replacement.account = runtime.account // The account may have been renamed during the read.
+            replacement.account = accounts.account(cardID: providerID) ?? candidate // The account may have been renamed during the read.
             dataStore.replaceProvider(replacement, snapshot: snapshot)
         } catch {
             runtime.resumeRenewals()
@@ -204,7 +216,11 @@ final class AppContainer {
         }
         dataStore.apply(providers: providers, registry: registry)
         for runtime in providers where previous[runtime.provider.id] !== runtime || !wasEnabled.contains(runtime.provider.id) {
-            Task { await dataStore.refresh(providerID: runtime.provider.id, force: true) }
+            Task {
+                // A proven replacement may already have supplied the snapshot during this account change.
+                guard dataStore.providersByID[runtime.provider.id] === runtime else { return }
+                await dataStore.refresh(providerID: runtime.provider.id, force: true)
+            }
         }
     }
 }

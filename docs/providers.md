@@ -18,8 +18,8 @@ How each provider signs in and what its card shows.
 | Copilot organization | Organization and token | Org Credits, Org Spend |
 | Devin | Browser (devin.ai) | Daily, Weekly, Extra Usage |
 | Grok | Device code (xAI) | Weekly, Extra Usage |
-| Mistral API | API key | Monthly |
-| Mistral Vibe | API key | Session, Weekly, Monthly |
+| Mistral API | In-app sign-in | Monthly, Prepaid |
+| Mistral Vibe | In-app sign-in | Session, Weekly, Monthly |
 | Muse Code | Device code (Meta) | Session, Weekly |
 | Ollama | API key | Session, Weekly, Monthly, Extra Usage, Today, Yesterday, Last 30 Days, Requests |
 | OpenAI API | Restricted Admin API key | Today, This Month |
@@ -199,26 +199,42 @@ beyond the included pool).
 
 ## Mistral API
 
-Paste a [Mistral API key](https://console.mistral.ai/api-keys) for your workspace. You can use
-the same key for a separate Mistral Vibe account.
+In Accounts, sign in directly with Mistral in the OpenUsage window. Third-party sign-in
+is unavailable. Select a workspace if you have several. OpenUsage keeps the OAuth tokens
+in Keychain and the web session in a separate WebKit store for each sign-in.
+
+If you used an API key or signed in with an external browser, choose Sign In Again on the
+existing account. This keeps the account name, order, pins, and dashboard settings.
+
+You can reuse a Mistral Vibe sign-in for the same user and organization. Choose Sign In
+Separately for a different account. Signing in again updates both linked accounts.
+Removing one keeps the other signed in.
 
 Monthly shows the percentage used and the reset time for the included API budget
 (`api_budget` in the [billing API](https://docs.mistral.ai/api/endpoint/beta/billing)).
-It excludes Vibe and pay-as-you-go usage. If you have no included budget, OpenUsage shows a message.
+Mistral can combine the API and Vibe budgets. In that case the readings can overlap.
+
+Prepaid shows the organization's balance in Mistral's billing currency, even without an
+included budget. OpenUsage adds the wallet and credit notes and subtracts ongoing usage.
+OpenUsage needs all three amounts and a currency. It shows zero only when the amounts
+give a zero balance. On each refresh, OpenUsage checks that you belong to just one
+organization and that it matches the selected workspace. If this check fails, Monthly
+can still appear. Sign in again if the web session expires.
 
 With the `see_org_inference_usage` permission, you see the organization's budget. Otherwise,
 you see your own budget. On a plan with seats, you need a seat with a budget for the current month.
 
 ## Mistral Vibe
 
-Paste a [Mistral API key](https://console.mistral.ai/api-keys) for the workspace you use with Vibe.
+Sign in through Accounts as for [Mistral API](#mistral-api), or reuse its sign-in.
+If you used a key or an external browser, choose Sign In Again on your existing Vibe account.
 OpenUsage reads the Vibe budget from the [billing API](https://docs.mistral.ai/api/endpoint/beta/billing).
 
 - Session (5 hours) and Weekly are personal. They appear only when Mistral reports them.
 - Monthly covers the organization if you have the `see_org_inference_usage` permission. Otherwise
   it shows your own budget. On a plan with seats, you need an active seat with a budget.
 
-Each row uses its own reset time. A window that starts on first use can have no reset time yet.
+Each row shows its reset time when available. A window that starts on first use can have no reset time yet.
 If Mistral reports no included allowance, OpenUsage shows a message instead of a percentage.
 
 ## Muse Code

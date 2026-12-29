@@ -19,7 +19,7 @@ final class MistralVibeTests: XCTestCase {
               ]}}
             """#)
         }
-        let runtime = try AccountProviderRuntime.forTesting(kind, credential: .apiKey("sample"), http: http)
+        let runtime = try AccountProviderRuntime.forTesting(kind, credential: mistralCredential(), http: http)
         let snapshot = try await runtime.refresh().get()
         XCTAssertEqual(runtime.widgetDescriptors.map(\.key), ["session", "weekly", "monthly"])
         XCTAssertEqual(snapshot.lines, [
@@ -51,9 +51,9 @@ final class MistralVibeTests: XCTestCase {
 
     func testMissingOrMalformedVibeBudgetFails() {
         for body in [
-            #"{"api_budget":{"usage_percentage":5,"reset_at":"2026-08-01T00:00:00Z"}}"#,
+            #"{"vibe_budget":"wrong"}"#,
             #"{"vibe_budget":{"usage_percentage":true,"reset_at":"2026-08-01T00:00:00Z"}}"#,
-            #"{"vibe_budget":{"usage_percentage":20,"reset_at":"bad date"}}"#
+            #"{"vibe_budget":{"usage_percentage":-1,"reset_at":"bad date"}}"#
         ] {
             XCTAssertThrowsError(try MistralUsageMapper.vibe.map(Data(body.utf8))) { error in
                 XCTAssertEqual(error as? ProviderError, .invalidResponse)
@@ -61,16 +61,20 @@ final class MistralVibeTests: XCTestCase {
         }
     }
 
-    func testRejectedKeyAndUnavailableSeatDoNotExposeSecrets() async throws {
+    func testExpiredSessionAndUnavailableSeatDoNotExposeSecrets() async throws {
         for (status, expected) in [
-            (401, "Mistral Vibe rejected the API key. Replace it on the account's page."),
+            (401, "Mistral Vibe sign-in expired. Sign in again to keep reading usage."),
             (403, "Mistral denied access to the Vibe budget. Check your seat and permissions.")
         ] {
             let http = RoutingHTTPClient { _ in .json(#"{"error":"private body"}"#, status: status) }
-            let runtime = try AccountProviderRuntime.forTesting(.mistralVibe, credential: .apiKey("private key"), http: http)
+            let runtime = try AccountProviderRuntime.forTesting(.mistralVibe, credential: mistralCredential(), http: http)
             let result = await runtime.refresh()
-            XCTAssertEqual(result.failure?.message, expected)
-            XCTAssertEqual(result.failure?.logMessage, expected)
+            if status == 403 {
+                XCTAssertEqual(try result.get().notice, expected)
+            } else {
+                XCTAssertEqual(result.failure?.message, expected)
+                XCTAssertEqual(result.failure?.logMessage, expected)
+            }
         }
     }
 
@@ -83,22 +87,19 @@ final class MistralVibeTests: XCTestCase {
                     .percent("Monthly", 0, resetsAt: ProviderParse.date("2026-08-01T00:00:00Z"), periodMs: MetricPeriod.monthMs)
                 ])
             } else {
-                XCTAssertThrowsError(try MistralUsageMapper.vibe.map(data)) { error in
-                    XCTAssertEqual(error as? ProviderError, .unavailable("This account has no included Mistral Vibe budget."))
-                }
+                XCTAssertTrue(try MistralUsageMapper.vibe.map(data).lines.isEmpty)
             }
         }
     }
 
-    func testLoginChecksThePastedKey() async throws {
-        let http = RoutingHTTPClient { request in
-            XCTAssertEqual(request.headers["Authorization"], "Bearer sample")
-            return .json(#"{"vibe_budget":{"initial_budget":"100","usage_percentage":0,"reset_at":"2026-08-01T00:00:00Z"}}"#)
-        }
-        let login = APIKeyLogin(kind: .mistralVibe, http: http)
-        let input = AsyncStream<String> { $0.yield("sample"); $0.finish() }
-        let result = try await login.login(prompt: { _ in }, pastedCode: input)
-        XCTAssertEqual(result.label, "Mistral Vibe")
-        XCTAssertEqual(result.credential, .apiKey("sample"))
+    func testMissingMonthlyAndInvalidWindowsPreserveOtherValues() throws {
+        let body = #"""
+        {"vibe_budget":{"included":true,"windows":[null,{"name":"week"},{"name":"5h","usage_percentage":0},
+            {"name":"month","usage_percentage":31}]}}
+        """#
+        XCTAssertEqual(try MistralUsageMapper.vibe.map(Data(body.utf8)).lines, [
+            .percent("Session", 0, periodMs: MetricPeriod.sessionMs),
+            .percent("Monthly", 31, periodMs: MetricPeriod.monthMs)
+        ])
     }
 }

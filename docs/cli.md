@@ -102,7 +102,7 @@ Each resource is one value with a `unit`:
 - A resource with no current value is left out, not shown as zero.
 - `unit` follows the provider's live format. Grok Build `totalUsage` is `percent`, or `requests` on
   request-based Enterprise plans. Copilot `premiumCredits` is `percent` on paid plans, or a
-  `credits` count on org-managed seats that only report personal usage. Claude `extraUsage` is the
+  `credits` count on org-managed seats that only report personal usage. Claude `extraUsage` and Mistral API `prepaid` use the
   account's billing currency, such as `usd` or `eur`.
 
 A failed refresh doesn't change the output. The app shows the failure, with its reason in the
@@ -122,7 +122,7 @@ account's right-click menu.
 | Copilot organization | `copilot` | `orgCredits`, `orgSpend` |
 | Devin | `devin` | `daily`, `weekly`, `extraUsageBalance` |
 | Grok | `grok` | `weekly` |
-| Mistral API | `mistral-api` | `monthly` |
+| Mistral API | `mistral-api` | `monthly`, `prepaid` |
 | Mistral Vibe | `mistral-vibe` | `session`, `weekly`, `monthly` |
 | Muse Code | `muse` | `session`, `weekly` |
 | Ollama | `ollama` | `session`, `weekly`, `monthly`, `purchasedCredits` |

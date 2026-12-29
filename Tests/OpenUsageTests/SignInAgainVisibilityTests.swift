@@ -19,6 +19,27 @@ final class SignInAgainVisibilityTests: QuietWindowTestCase {
         XCTAssertTrue(page.clickingDownThePageSignsInAgain(), "An account Priority lists under Needs Attention had no Sign In Again.")
     }
 
+    func testExternalMistralSignInCanUpgradeEvenWithMonthly() async throws {
+        useAccessibilityTree()
+        let page = try await hostPage(kind: .mistralAPI, credential: mistralCredential(session: UUID())) { _ in
+            .json(#"{"api_budget":{"included":true,"usage_percentage":2}}"#)
+        }
+        try await waitUntil { page.labels.contains("Sign In Again…") }
+        XCTAssertNil(page.container.dataStore.problem(for: page.id))
+    }
+
+    func testMistralBudgetNoticesDoNotOfferSignInAgain() async throws {
+        useAccessibilityTree()
+        for status in [200, 403, 401] {
+            let page = try await hostPage(kind: .mistralAPI, credential: mistralCredential()) { _ in
+                .json("{}", status: status)
+            }
+            XCTAssertNotNil(page.container.dataStore.problem(for: page.id))
+            try await waitUntil { page.labels.contains("Remove Account…") }
+            XCTAssertEqual(page.labels.contains("Sign In Again…"), status == 401)
+        }
+    }
+
     func testAWorkingOpenCodeKeyAccountOffersKeyReplacementAndConsoleSignIn() async throws {
         useAccessibilityTree()
         let page = try await hostPage(kind: .opencodeGo, credential: .apiKey("key")) { _ in

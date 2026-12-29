@@ -16,6 +16,8 @@ struct AddAccountSheet: View {
             } else if let provider = flow.provider {
                 switch flow.method {
                 case nil: MethodChoiceStep(flow: flow, provider: provider, cancel: { flow.back() })
+                case .oauth where !flow.reusableAccounts.isEmpty || !flow.workspaces.isEmpty:
+                    MistralChoiceStep(flow: flow, provider: provider, cancel: { flow.isSigningInAgain ? dismiss() : flow.back() })
                 case .oauth where flow.isEnteringDomain: GitHubDomainStep(flow: flow, provider: provider, cancel: { flow.back() })
                 case .oauth: BrowserSignInStep(flow: flow, provider: provider, cancel: { flow.isSigningInAgain ? dismiss() : flow.back() })
                 case .apiKey(let keyPage): APIKeyStep(flow: flow, provider: provider, keyPage: keyPage, cancel: { flow.back() })
@@ -68,6 +70,34 @@ private struct ProviderChoiceStep: View {
                 ProviderIcon(id: CLIProxyHub.markID, side: 20, inset: 0.06)
                 Text("CLIProxyAPI")
             }
+        }
+        CancelRow(cancel: cancel)
+    }
+}
+
+private struct MistralChoiceStep: View {
+    let flow: AddAccountFlow
+    let provider: ProviderKind
+    let cancel: () -> Void
+    @Environment(\.concealsAccountNames) private var concealed
+    @State private var workspace: MistralLogin.Workspace?
+    @State private var account: Account?
+
+    var body: some View {
+        if !flow.workspaces.isEmpty {
+            SheetHeader(provider: provider, title: String(localized: "Choose a Workspace"),
+                        message: String(localized: "Select a Mistral workspace and organization."))
+            ChoiceList(items: flow.workspaces, selection: $workspace, choose: flow.chooseWorkspace) { option in
+                Text(option.label).lineLimit(1).truncationMode(.middle).blur(radius: concealed ? 4 : 0)
+            }
+        } else {
+            SheetHeader(provider: provider, title: String(localized: "Sign In with Mistral"),
+                        message: String(localized: "Reuse a sign-in for the same account and organization, or sign in separately."))
+            ChoiceList(items: flow.reusableAccounts, selection: $account, choose: flow.reuse) { item in
+                ProviderIcon(id: item.kind.rawValue, side: 20, inset: 0.06)
+                Text(item.kind.accountName(item.label)).lineLimit(1).truncationMode(.middle).blur(radius: concealed ? 4 : 0)
+            }
+            Button("Sign In Separately", action: flow.signIn).padding(.leading, 20).padding(.top, 12)
         }
         CancelRow(cancel: cancel)
     }
@@ -126,9 +156,9 @@ private struct ChoiceList<Item: Hashable, Label: View>: View {
         // Text-only sign-in choices otherwise use shorter rows than the provider icons.
         .environment(\.defaultMinListRowHeight, rowHeight)
         .scrollContentBackground(.hidden)
-        .scrollDisabled(true)
+        .scrollDisabled(items.count <= 19)
         .background(Theme.cardFill, in: .rect(cornerRadius: 10))
-        .frame(height: CGFloat(items.count) * rowHeight + 20)
+        .frame(height: CGFloat(min(items.count, 19)) * rowHeight + 20)
         .padding(.horizontal, 20)
         .focused($isFocused)
         .contextMenu(forSelectionType: Item.self, menu: { _ in }, primaryAction: { items in
@@ -166,7 +196,11 @@ private struct BrowserSignInStep: View {
             if flow.errorMessage == nil, case .browser(_, acceptsPastedCode: true) = flow.prompt {
                 pastedCodeForm
             }
-            SheetButtons(secondary: secondaryAction, primary: primaryAction)
+            if provider.otherMistralProvider == nil {
+                SheetButtons(secondary: secondaryAction, primary: primaryAction)
+            } else if flow.errorMessage != nil {
+                Button("Try Again") { flow.signIn() }.padding(.horizontal, 20)
+            }
             status
                 .padding(.top, 12)
                 .padding([.horizontal, .bottom], 20)
@@ -177,6 +211,9 @@ private struct BrowserSignInStep: View {
     }
 
     private var message: String {
+        if provider.otherMistralProvider != nil {
+            return String(localized: "Sign in directly with Mistral in the OpenUsage window. Third-party sign-in is unavailable.")
+        }
         if provider == .antigravity {
             return String(localized: "Sign in with Google in your browser, then paste the code or redirect URL here.")
         }
@@ -208,6 +245,7 @@ private struct BrowserSignInStep: View {
     }
 
     private var statusText: String {
+        if provider.otherMistralProvider != nil { return String(localized: "Signing in…") }
         if flow.prompt == nil { return String(localized: "Preparing sign-in…") }
         return flow.isCodeSubmitted ? String(localized: "Signing in…") : String(localized: "Waiting for your browser…")
     }
@@ -261,10 +299,6 @@ private struct APIKeyStep: View {
         switch provider {
         case .openAIAPI:
             String(localized: "Enter a restricted OpenAI Admin API key with read access to the Usage API. OpenUsage stores it in Keychain and reads costs for the entire organization.")
-        case .mistralAPI:
-            String(localized: "Enter a Mistral API key for your workspace. OpenUsage stores it in Keychain. Monthly shows the API budget included for you or your seat. With permission, it shows your organization's budget instead.")
-        case .mistralVibe:
-            String(localized: "Enter a Mistral API key for the workspace you use with Vibe. OpenUsage stores it in Keychain. Session and Weekly are personal. Monthly can cover your organization if you have permission.")
         default:
             String(localized: "Enter an API key from your \(provider.displayName) account. It’s stored in your Keychain.")
         }

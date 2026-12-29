@@ -43,8 +43,8 @@ The app updates itself with signed, notarized [Sparkle](docs/updates.md) updates
 - **[Copilot](docs/providers.md#copilot)**: credits, extra usage, chat, completions, organization billing, GitHub Enterprise on GHE.com
 - **[Devin](docs/providers.md#devin)**: daily and weekly quota, extra usage
 - **[Grok](docs/providers.md#grok)**: weekly limit, extra usage
-- **[Mistral API](docs/providers.md#mistral-api)**: included monthly API budget
-- **[Mistral Vibe](docs/providers.md#mistral-vibe)**: 5-hour session, weekly and monthly budgets when available
+- **[Mistral API](docs/providers.md#mistral-api)**: included monthly API budget and organization prepaid balance in its billing currency
+- **[Mistral Vibe](docs/providers.md#mistral-vibe)**: 5-hour session, weekly and monthly budgets when available. Both Mistral providers can share one [in-app sign-in and WebKit session](docs/privacy.md#credentials-stored-on-this-mac).
 - **[Muse Code](docs/providers.md#muse-code)**: session, weekly
 - **[Ollama](docs/providers.md#ollama)**: session, weekly, monthly, extra usage, daily usage and tokens
 - **[OpenAI API](docs/providers.md#openai-api)**: organization-wide USD costs for today and this month (UTC)

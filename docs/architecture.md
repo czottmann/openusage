@@ -41,7 +41,15 @@ which swaps the runtimes in place and refreshes new ones. The status item and pa
   Build, and API-key logins and the catalog live in `Services/DeviceProviderLogins.swift`. Devin's
   and Antigravity's live in their provider folders.
 - `CredentialVault` (`Services/AccountCredentialVault.swift`) keeps credentials in the app's Keychain
-  service. Antigravity stores a profile ID on the account. Google's CLI manages the sign-in in
+  service. Mistral API and Vibe can share one Keychain item. A shared session ID links the
+  accounts. They renew the token together and delete it when the last account is removed.
+  Mistral signs in through a WebKit window with a persistent data store per session ID.
+  Both providers use the same sign-in view to open admin billing after OAuth succeeds.
+  On restart WebKit reopens that session's store. Only the API card requests credits,
+  after a fresh organization check. A blocked navigation can retry on the next refresh.
+  The API budget and Vibe windows use OAuth. Prepaid uses an isolated script on the admin
+  billing page. WebKit manages the cookies. Removing the last account removes the store.
+  Antigravity stores a profile ID on the account. Google's CLI manages the sign-in in
   that account's private profile. The dashboard and CLI use only snapshots from the current profile.
 
 A CLIProxyAPI hub (`Models/CLIProxyHub.swift`) is not a provider. Each supported login on a hub is an

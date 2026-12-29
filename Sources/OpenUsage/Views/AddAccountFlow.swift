@@ -40,6 +40,10 @@ final class AddAccountFlow {
     private(set) var errorMessage: String?
     private(set) var isFinished = false
 
+    private(set) var reusableAccounts: [Account] = []
+    private(set) var workspaces: [MistralLogin.Workspace] = []
+    private var workspaceChoice: CheckedContinuation<MistralLogin.Workspace, Error>?
+
     private let store: AccountStore
     private let openURL: (URL) -> Void
     private let login: (ProviderKind, ProviderAuthMethod, String, GitHubDomain) -> any ProviderLogin
@@ -92,7 +96,7 @@ final class AddAccountFlow {
 
     func choose(_ method: ProviderAuthMethod) {
         self.method = method
-        if method == .oauth, !isEnteringDomain { signIn() }
+        if method == .oauth, !isEnteringDomain { startOAuth() }
     }
 
     func continueToSignIn() {
@@ -144,11 +148,71 @@ final class AddAccountFlow {
             AppLog.error(LogTag.auth("copilot"), "the account's saved domain is not a GHE.com address; not signing in there")
             return fail(String(localized: GitHubDomain.invalidSavedMessage))
         }
+        startOAuth()
+    }
+
+    private func startOAuth() {
+        if let other = provider?.otherMistralProvider {
+            do {
+                let identity = try accountSignedInAgain.flatMap { try store.savedIdentity(for: $0) }
+                reusableAccounts = try store.accounts.compactMap { account in
+                    guard account.kind == other, let session = account.mistralSessionID,
+                          session != accountSignedInAgain?.mistralSessionID,
+                          let credential = try store.credential(for: account.id), case .oauth(let tokens) = credential,
+                          credential.mistralSessionID == session,
+                          identity == nil || credential.signInIdentity == identity else { return nil }
+                    var choice = account
+                    if let org = tokens.extras["organization_name"] ?? tokens.extras["organization"],
+                       !choice.label.hasSuffix(" · " + org) {
+                        choice.label += " · " + org
+                    }
+                    return choice
+                }
+            } catch {
+                AppLog.error(.auth, "Could not check Mistral sign-ins: \(error.logDescription)")
+                return fail(error.localizedDescription)
+            }
+            if !reusableAccounts.isEmpty { return }
+        }
         signIn()
+    }
+
+    func reuse(_ account: Account) {
+        guard let kind = provider, reusableAccounts.contains(account), !isWorking else { return }
+        reusableAccounts = []
+        isWorking = true
+        task = Task {
+            do {
+                try Task.checkCancellation()
+                guard let credential = try store.credential(for: account.id), case .oauth(let tokens) = credential,
+                      credential.mistralSessionID == account.mistralSessionID else { throw CredentialVaultError.missingCredential }
+                if let accountSignedInAgain {
+                    try await replaceCredential(credential, accountSignedInAgain.cardID)
+                    if !Task.isCancelled { finish() }
+                } else {
+                    try save((tokens.extras["label"] ?? kind.displayName, credential), for: kind, organization: nil, domain: nil)
+                }
+            } catch {
+                if !Task.isCancelled { fail(error.localizedDescription) }
+            }
+        }
+    }
+
+    private func selectWorkspace(_ options: [MistralLogin.Workspace]) async throws -> MistralLogin.Workspace {
+        try Task.checkCancellation()
+        workspaces = options
+        return try await withCheckedThrowingContinuation { workspaceChoice = $0 }
+    }
+
+    func chooseWorkspace(_ workspace: MistralLogin.Workspace) {
+        workspaces = []
+        workspaceChoice?.resume(returning: workspace)
+        workspaceChoice = nil
     }
 
     func signIn() {
         guard let provider, let method else { return }
+        reusableAccounts = []
         let (input, continuation) = AsyncStream.makeStream(of: String.self)
         codeInput = continuation
         pastedCode = ""
@@ -198,6 +262,10 @@ final class AddAccountFlow {
     func cancel() {
         task?.cancel()
         task = nil
+        workspaceChoice?.resume(throwing: CancellationError())
+        workspaceChoice = nil
+        workspaces = []
+        reusableAccounts = []
         codeInput?.finish()
         codeInput = nil
     }
@@ -213,6 +281,10 @@ final class AddAccountFlow {
         task = Task {
             do {
                 var login = providerLogin
+                if var mistral = login as? MistralLogin {
+                    mistral.chooseWorkspace = { options in try await self.selectWorkspace(options) }
+                    login = mistral
+                }
                 if var vercel = login as? VercelLogin, let account = accountSignedInAgain {
                     vercel.savedTeamID = try VercelLogin.savedTeam(in: store.credential(for: account.id))
                     login = vercel

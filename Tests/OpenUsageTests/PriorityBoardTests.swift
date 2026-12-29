@@ -145,7 +145,7 @@ final class PriorityBoardTests: XCTestCase {
         }
         XCTAssertEqual(balances.sorted(), [
             "amp.credits", "capy.credits", "capy.machineMinutes", "capy.reviewCredits", "codex.credits",
-            "cursor.credits", "devin.extra", "ollama.purchasedCredits", "openrouter.balance", "vercel.credits"
+            "cursor.credits", "devin.extra", "mistral-api.prepaid", "ollama.purchasedCredits", "openrouter.balance", "vercel.credits"
         ])
     }
 
