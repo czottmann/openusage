@@ -13,6 +13,7 @@ struct ProviderSnapshotCache {
         let snapshots = load()
         return providers.reduce(into: [:]) { result, provider in
             guard !provider.needsAntigravitySignIn, let snapshot = snapshots[provider.id],
+                  snapshot.typeSafeSessionID == provider.typeSafeSessionID,
                   snapshot.antigravityProfileID == provider.antigravityProfileID else { return }
             result[provider.id] = snapshot
         }

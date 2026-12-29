@@ -49,7 +49,7 @@ struct MistralLogin: ProviderLogin {
             try Task.checkCancellation()
             return login
         } catch {
-            await MistralWeb.remove(session)
+            await WebSessionCleanup.remove(session)
             throw error
         }
     }

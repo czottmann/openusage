@@ -39,7 +39,7 @@ extension LayoutStore {
         case .devin: ["weekly", "extra"]
         case .mistralAPI: ["monthly"]
         case .mistralVibe, .opencodeGo: ["session", "weekly", "monthly"]
-        case .openrouter: ["balance"]
+        case .openrouter, .typesafe: ["balance"]
         case .vercel: ["session", "monthly"]
         case .cursor, .copilot, .grok, .ollama, .openAIAPI: []
         }

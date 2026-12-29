@@ -148,7 +148,7 @@ final class MistralWebTests: XCTestCase {
 
     func testInterruptedLoginCleanupWaitsForStartupAndProtectsSharedStores() async throws {
         let defaults = isolatedDefaults()
-        let cleanup = MistralWebCleanup(defaults: defaults)
+        let cleanup = WebSessionCleanup(defaults: defaults)
         let store = AccountStore(defaults: defaults, vault: InMemoryCredentialVault(), removeWebSession: cleanup.enqueue)
         let credential = webLogin()
         let shared = try XCTUnwrap(credential.mistralSessionID)
@@ -170,7 +170,7 @@ final class MistralWebTests: XCTestCase {
         try store.add(kind: .mistralAPI, label: "Work", credential: credential)
         // Simulate termination between persisting the account list and clearing the marker.
         cleanup.register(shared)
-        let restarted = MistralWebCleanup(defaults: defaults)
+        let restarted = WebSessionCleanup(defaults: defaults)
         restarted.recoverInterruptedLogins()
         await restarted.retry(vault: store.credentialVault) { removed.append($0) }
         XCTAssertEqual(removed, [cancelled, interrupted])
@@ -182,7 +182,7 @@ final class MistralWebTests: XCTestCase {
 
     func testCleanupRetriesCredentialFailuresBeforeRemovingWebStore() async throws {
         let defaults = isolatedDefaults()
-        let cleanup = MistralWebCleanup(defaults: defaults)
+        let cleanup = WebSessionCleanup(defaults: defaults)
         let vault = HookedVault()
         let candidate = webLogin()
         let id = try XCTUnwrap(candidate.mistralSessionID)
@@ -202,7 +202,7 @@ final class MistralWebTests: XCTestCase {
         XCTAssertEqual(cleanup.pending, [id])
         XCTAssertEqual(try vault.load(id), candidate)
         vault.onDelete.value = nil
-        let restarted = MistralWebCleanup(defaults: defaults)
+        let restarted = WebSessionCleanup(defaults: defaults)
         var removed: [UUID] = []
         await restarted.retry(vault: vault) { session in
             removed.append(session)
@@ -215,7 +215,7 @@ final class MistralWebTests: XCTestCase {
 
     func testCleanupPreservesHiddenReferencesAndUnrelatedCredentials() async throws {
         let defaults = isolatedDefaults()
-        let cleanup = MistralWebCleanup(defaults: defaults)
+        let cleanup = WebSessionCleanup(defaults: defaults)
         let vault = InMemoryCredentialVault()
         let hidden = UUID(), account = UUID(), unrelated = UUID(), mismatch = UUID()
         let entries = [["kind": "future", "id": account.uuidString, "mistralSessionID": hidden.uuidString]]
@@ -236,7 +236,7 @@ final class MistralWebTests: XCTestCase {
 
     func testWebCleanupSurvivesFailureAndSkipsLiveStores() async throws {
         let defaults = isolatedDefaults()
-        let cleanup = MistralWebCleanup(defaults: defaults)
+        let cleanup = WebSessionCleanup(defaults: defaults)
         let store = AccountStore(defaults: defaults, vault: InMemoryCredentialVault(), removeWebSession: cleanup.enqueue)
         let credential = webLogin()
         let live = try XCTUnwrap(credential.mistralSessionID)
@@ -252,7 +252,7 @@ final class MistralWebTests: XCTestCase {
             XCTAssertEqual(id, orphan)
             throw ProviderError.connectionFailed
         }
-        let restarted = MistralWebCleanup(defaults: defaults)
+        let restarted = WebSessionCleanup(defaults: defaults)
         XCTAssertEqual(restarted.pending, [orphan])
         var removed: [UUID] = []
         await restarted.retry(vault: store.credentialVault) { removed.append($0) }

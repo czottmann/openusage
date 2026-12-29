@@ -30,7 +30,7 @@ final class AccountStore {
         credentialVault = vault
         self.hubKeys = hubKeys
         self.makeID = makeID
-        self.removeWebSession = removeWebSession ?? { MistralWeb.remove($0, defaults: defaults, vault: vault) }
+        self.removeWebSession = removeWebSession ?? { WebSessionCleanup.remove($0, defaults: defaults, vault: vault) }
         self.removeProfile = removeProfile
         let stored = Self.load(from: defaults)
         accounts = stored.accounts.map { account in
@@ -41,7 +41,7 @@ final class AccountStore {
             return named
         }
         hiddenEntries = stored.hiddenEntries
-        let cleanup = MistralWebCleanup(defaults: defaults)
+        let cleanup = WebSessionCleanup(defaults: defaults)
         cleanup.recoverInterruptedLogins()
         if !cleanup.pending.isEmpty { Task { await cleanup.retry(vault: vault) } }
         hubs = defaults.data(forKey: Self.hubsStorageKey).flatMap { data in
@@ -102,7 +102,9 @@ final class AccountStore {
     @discardableResult
     func add(kind: ProviderKind, label: String, organization: String? = nil, domain: String? = nil, credential: AccountCredential) throws -> Account {
         var account = newAccount(kind: kind, label: label, organization: organization, domain: domain)
-        if case .antigravity(let profile) = credential {
+        if case .typeSafe(let session) = credential {
+            account.typeSafeSessionID = session
+        } else if case .antigravity(let profile) = credential {
             account.antigravityProfile = profile
         } else {
             do {
@@ -152,7 +154,12 @@ final class AccountStore {
         guard let index = accounts.firstIndex(where: { $0.id == id }) else { return }
         let account = accounts[index]
         try checkForDuplicate(credential, kind: account.kind, organization: account.organization, excluding: id)
-        if case .antigravity(let profile) = credential {
+        if case .typeSafe(let session) = credential {
+            if account.typeSafeSessionID != session { try removeSignIn(for: account) }
+            accounts[index].typeSafeSessionID = session
+            persist()
+            didChange?()
+        } else if case .antigravity(let profile) = credential {
             if account.antigravityProfile?.id != profile.id { try removeSignIn(for: account) }
             accounts[index].antigravityProfile = profile
             persist()
@@ -203,7 +210,9 @@ final class AccountStore {
     }
 
     private func removeSignIn(for account: Account, replacingShared: Bool = false) throws {
-        if let profile = account.antigravityProfile {
+        if account.kind == .typesafe {
+            if let session = account.typeSafeSessionID { removeWebSession(session) }
+        } else if let profile = account.antigravityProfile {
             try removeProfile(profile.id)
         } else {
             if let session = account.mistralSessionID {
@@ -220,6 +229,9 @@ final class AccountStore {
     }
 
     func finishSignIn(_ credential: AccountCredential, cli: AntigravityCLI?) {
+        if case .typeSafe(let session) = credential, !accounts.contains(where: { $0.typeSafeSessionID == session }) {
+            removeWebSession(session)
+        }
         if credential.hasMistralWebSession, let session = credential.mistralSessionID,
            !accounts.contains(where: { $0.mistralSessionID == session }) {
             removeWebSession(session)
@@ -237,6 +249,9 @@ final class AccountStore {
     }
 
     func credential(for id: UUID) throws -> AccountCredential? {
+        if let account = accounts.first(where: { $0.id == id }), account.kind == .typesafe {
+            return account.typeSafeSessionID.map(AccountCredential.typeSafe)
+        }
         if let account = accounts.first(where: { $0.id == id }), account.kind == .antigravity {
             return account.antigravityProfile.map(AccountCredential.antigravity)
         }
@@ -399,6 +414,6 @@ final class AccountStore {
             return AppLog.error(LogTag.auth("accounts"), "could not encode the account list")
         }
         defaults.set(list, forKey: Self.storageKey)
-        MistralWebCleanup(defaults: defaults).adopted(accounts)
+        WebSessionCleanup(defaults: defaults).adopted(accounts)
     }
 }

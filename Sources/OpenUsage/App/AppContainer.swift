@@ -119,6 +119,7 @@ final class AppContainer {
         // can't be reused, and a refused token can't fall back on the stored one.
         let provisional = InMemoryCredentialVault()
         var candidate = account
+        if case .typeSafe(let session) = credential { candidate.typeSafeSessionID = session }
         candidate.mistralSessionID = credential.mistralSessionID
         let sharesSession = candidate.mistralSessionID != nil && accounts.accounts.contains { $0.credentialID == candidate.credentialID }
         // Reusing a live Mistral sign-in must rotate its token in the shared Keychain item.
@@ -131,6 +132,7 @@ final class AppContainer {
         }
         let replacement = AccountProviderRuntime(account: candidate, vault: candidateVault, http: runtime.http, claudeSessions: claudeSessions)
         replacement.antigravityUsage = runtime.antigravityUsage
+        replacement.readTypeSafe = runtime.readTypeSafe
         replacement.readMistralPrepaid = runtime.readMistralPrepaid
         replacement.isCheckingNewSignIn = true
         let snapshot: ProviderSnapshot

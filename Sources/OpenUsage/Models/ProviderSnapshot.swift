@@ -4,6 +4,7 @@ struct ProviderSnapshot: Hashable, Sendable, Codable {
     let providerID: String
     let displayName: String
     var antigravityProfileID: UUID?
+    var typeSafeSessionID: UUID?
     var needsMistralSignIn: Bool?
     var plan: String?
     var lines: [MetricLine]

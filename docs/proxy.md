@@ -31,10 +31,11 @@ OpenUsage can send its provider requests through a proxy.
 
 ## What goes through the proxy
 
-OpenUsage applies the proxy to its own provider requests, including token exchanges, and requests
+OpenUsage applies the proxy to its own provider requests, including token exchanges,
+Mistral and TypeSafe in-app sign-ins, and requests
 to a [CLIProxyAPI hub](cliproxyapi.md). These requests use separate settings:
 
 - [Antigravity](providers.md#antigravity) requests, which Google's CLI makes.
-- The sign-in page and its `localhost` callback, which use your browser's proxy settings.
+- An external browser's sign-in page and its `localhost` callback, which use your browser's proxy settings.
 - [Update](updates.md) checks and the telemetry in [Privacy](privacy.md), which follow the macOS system
   proxy settings.

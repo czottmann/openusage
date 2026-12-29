@@ -25,6 +25,7 @@ How each provider signs in and what its card shows.
 | OpenAI API | Restricted Admin API key | Today, This Month |
 | OpenCode | Device code (OpenCode Console) or Go API key | Session, Weekly, Monthly |
 | OpenRouter | Management API key, or a standard API key | Balance, Today, Yesterday, This Week, This Month, Prior 30 Days, Key Limit, Budget, Free Requests |
+| TypeSafe | In-app sign-in | Balance, Cycle Spend |
 | Vercel | Device code (Vercel), or an AI Gateway API key | Session, Monthly, Extra Usage |
 | Z.ai | API key | Session, Weekly, Web Searches, Limit Resets |
 
@@ -307,6 +308,18 @@ day. It has no Balance, and its Yesterday and Prior 30 Days read $0. A daily, we
 limit resets at midnight UTC, and weeks start on Monday.
 
 The right-click menu adds a **Credits** link.
+
+## TypeSafe
+
+In Accounts, choose [TypeSafe](https://console.typesafe.ai/billing). Enter your email address
+in the OpenUsage window and use the code TypeSafe sends you. Google sign-in is unavailable
+in this window. [TypeSafe recommends using your original sign-in method](https://help.typesafe.ai/articles/3456915931-why-can-t-i-sign-in-or-access-the-console).
+If the window stays open after sign-in, click Check Billing. You do not need an API key.
+
+OpenUsage reads the console's billing overview. Balance shows the available credit in USD.
+Cycle Spend shows the amount spent in USD during the current billing cycle. There is no daily history.
+If the session expires, sign in again with the same account. OpenUsage reads only the two
+amounts and cannot check that you chose the same account.
 
 ## Vercel
 

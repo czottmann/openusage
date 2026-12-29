@@ -18,6 +18,7 @@ enum ProviderCatalog {
         let existingByID = Dictionary(existing.map { ($0.account.id, $0) }, uniquingKeysWith: { first, _ in first })
         return accounts.map { account in
             guard let runtime = existingByID[account.id], runtime.account.hub == account.hub,
+                  runtime.account.typeSafeSessionID == account.typeSafeSessionID,
                   runtime.account.mistralSessionID == account.mistralSessionID else {
                 if let old = existingByID[account.id], let link = old.account.hub { old.claude.session?.cancelUsage(via: link) }
                 let client: any HTTPClient = switch account.hub {

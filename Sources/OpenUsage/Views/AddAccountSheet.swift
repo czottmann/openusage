@@ -196,7 +196,7 @@ private struct BrowserSignInStep: View {
             if flow.errorMessage == nil, case .browser(_, acceptsPastedCode: true) = flow.prompt {
                 pastedCodeForm
             }
-            if provider.otherMistralProvider == nil {
+            if provider.otherMistralProvider == nil, provider != .typesafe {
                 SheetButtons(secondary: secondaryAction, primary: primaryAction)
             } else if flow.errorMessage != nil {
                 Button("Try Again") { flow.signIn() }.padding(.horizontal, 20)
@@ -211,6 +211,9 @@ private struct BrowserSignInStep: View {
     }
 
     private var message: String {
+        if provider == .typesafe {
+            return String(localized: "Sign in with your TypeSafe email in the OpenUsage window, then click Check Billing. Google sign-in is unavailable.")
+        }
         if provider.otherMistralProvider != nil {
             return String(localized: "Sign in directly with Mistral in the OpenUsage window. Third-party sign-in is unavailable.")
         }
@@ -245,7 +248,7 @@ private struct BrowserSignInStep: View {
     }
 
     private var statusText: String {
-        if provider.otherMistralProvider != nil { return String(localized: "Signing in…") }
+        if provider.otherMistralProvider != nil || provider == .typesafe { return String(localized: "Signing in…") }
         if flow.prompt == nil { return String(localized: "Preparing sign-in…") }
         return flow.isCodeSubmitted ? String(localized: "Signing in…") : String(localized: "Waiting for your browser…")
     }

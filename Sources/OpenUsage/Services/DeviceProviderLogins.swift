@@ -264,6 +264,7 @@ enum ProviderLoginCatalog {
         case .devin: DevinLogin()
         case .grok: GrokLogin()
         case .muse: MuseLogin()
+        case .typesafe: TypeSafeLogin()
         case .opencodeGo where method == .oauth: OpenCodeLogin()
         case .vercel where method == .oauth: VercelLogin()
         case .mistralAPI, .mistralVibe: MistralLogin()

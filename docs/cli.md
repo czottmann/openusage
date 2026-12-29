@@ -129,6 +129,7 @@ account's right-click menu.
 | OpenAI API | `openai-api` | None |
 | OpenCode | `opencode` | `session`, `weekly`, `monthly` |
 | OpenRouter | `openrouter` | `balance`, `keyLimit` |
+| TypeSafe | `typesafe` | `balance`, `cycleSpend` |
 | Vercel | `vercel` | `session`, `monthly`, `credits` |
 | Z.ai | `zai` | `session`, `weekly`, `webSearches`, `rateLimitResets` |
 

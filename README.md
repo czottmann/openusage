@@ -50,6 +50,7 @@ The app updates itself with signed, notarized [Sparkle](docs/updates.md) updates
 - **[OpenAI API](docs/providers.md#openai-api)**: organization-wide USD costs for today and this month (UTC)
 - **[OpenCode](docs/providers.md#opencode)**: session, weekly, monthly via Console sign-in or a Go API key
 - **[OpenRouter](docs/providers.md#openrouter)**: balance, spend, key limit, budget
+- **[TypeSafe](docs/providers.md#typesafe)**: balance and current billing cycle spend in USD
 - **[Vercel](docs/providers.md#vercel)**: Token Pass monthly usage, 5-hour window and AI Gateway balance. Sign-in checks listed teams even if Vercel can’t find your profile.
 - **[Z.ai](docs/providers.md#zai)**: session, weekly, web searches, rate-limit resets
 - **[CLIProxyAPI hubs](docs/cliproxyapi.md)**: every Claude, ChatGPT, Devin, and Grok login on
