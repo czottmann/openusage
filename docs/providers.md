@@ -229,7 +229,12 @@ you see your own budget. On a plan with seats, you need a seat with a budget for
 
 Sign in through Accounts as for [Mistral API](#mistral-api), or reuse its sign-in.
 If you used a key or an external browser, choose Sign In Again on your existing Vibe account.
-OpenUsage reads the Vibe budget from the [billing API](https://docs.mistral.ai/api/endpoint/beta/billing).
+OpenUsage reads the Vibe budget and subscription from the [billing API](https://docs.mistral.ai/api/endpoint/beta/billing).
+The card shows the reported plan (Free, Individual, Edu, or Team). If Mistral marks the
+organization as Enterprise, the card shows Enterprise.
+OpenUsage checks the plan once an hour and on manual refresh. If that check fails, it keeps
+the last plan it read during this session and still shows the budget. A retry delay for the
+plan applies even on manual refresh. It does not delay budget updates.
 
 - Session (5 hours) and Weekly are personal. They appear only when Mistral reports them.
 - Monthly covers the organization if you have the `see_org_inference_usage` permission. Otherwise

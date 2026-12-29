@@ -23,6 +23,7 @@ final class AccountProviderRuntime: ProviderRuntime {
     /// the same one, so a caller that needs a renewal while one is in flight waits for its tokens, and a
     /// caller whose tokens another renewal already replaced takes the stored ones.
     let mistralSession: MistralSession?
+    var mistralSubscriptionBackoff: RefreshBackoff?
     var readTypeSafe: @MainActor (UUID) async throws -> ProviderUsage = TypeSafeWeb.usage
     var readMistralPrepaid: @MainActor (UUID) async -> MistralPrepaid = MistralWeb.prepaid
     private var renewal: Task<OAuthTokens, Error>?

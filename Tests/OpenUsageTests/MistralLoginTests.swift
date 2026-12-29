@@ -69,6 +69,7 @@ final class MistralLoginTests: XCTestCase {
             }
             if request.headers["Authorization"] == "Bearer sample" { return .status(401) }
             XCTAssertEqual(request.headers["Authorization"], "Bearer \(id)")
+            if request.url.path == "/v1/billing/subscription" { return .json(#"{"plan_name":"TEAM"}"#) }
             return .json(#"{"api_budget":{"included":true,"usage_percentage":0},"vibe_budget":{"usage_percentage":21}}"#)
         }
         let first = AccountProviderRuntime(account: api, vault: vault, http: http)
@@ -76,6 +77,7 @@ final class MistralLoginTests: XCTestCase {
         async let a = first.refresh()
         async let b = second.refresh()
         let results = try await [a.get(), b.get()]
+        XCTAssertEqual(results[1].plan, "Team")
         XCTAssertEqual(results[0].lines, [.percent("Monthly", 0, periodMs: MetricPeriod.monthMs)])
         XCTAssertEqual(http.requests.filter { $0.url == MistralLogin.tokenURL }.count, 1)
         try store.remove(api.id)

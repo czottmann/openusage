@@ -4,6 +4,24 @@ enum MistralUsageMapper: String {
     case api = "api_budget"
     case vibe = "vibe_budget"
 
+    static func plan(_ body: Data) throws -> String {
+        guard let root = ProviderParse.jsonObject(body), root["error"] == nil else { throw ProviderError.invalidResponse }
+        if let enterprise = root["enterprise"], !(enterprise is NSNull) {
+            // The billing API documents strings but can also return JSON booleans.
+            let flag = (enterprise as? String).flatMap(Bool.init)
+                ?? (CFGetTypeID(enterprise as CFTypeRef) == CFBooleanGetTypeID() ? enterprise as? Bool : nil)
+            guard let flag else { throw ProviderError.invalidResponse }
+            if flag { return "Enterprise" }
+        }
+        switch root["plan_name"] as? String {
+        case "FREE": return "Free"
+        case "INDIVIDUAL": return "Individual"
+        case "EDU": return "Edu"
+        case "TEAM": return "Team"
+        default: throw ProviderError.invalidResponse
+        }
+    }
+
     func map(_ body: Data) throws -> ProviderUsage {
         guard let root = ProviderParse.jsonObject(body), root["error"] == nil else { throw ProviderError.invalidResponse }
         if root[rawValue] is NSNull || root[rawValue] == nil {

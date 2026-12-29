@@ -143,24 +143,50 @@ extension AccountProviderRuntime {
         }
         current = try await freshTokens(credential, grant: grant(for: saved))
         if let expiry = current.expiresAt, expiry <= now() { throw ProviderError.signInExpired(kind) }
-        var response = try await client.fetchBudget(current)
+        var response = try await client.fetch(.budget, for: current)
         let rotatedOnly = saved.accessToken == current.accessToken && saved.refreshToken != current.refreshToken
         if response.statusCode == 401, current.refreshToken != nil, !rotatedOnly {
             let renewed = try await renewedTokens(current, grant: grant(for: current))
             if renewed.accessToken != current.accessToken {
                 current = renewed
-                response = try await client.fetchBudget(renewed)
+                response = try await client.fetch(.budget, for: renewed)
             }
         }
+        var result: ProviderUsage
         if response.statusCode == 403, ProviderError.isAuthFailure(response) {
             let message: LocalizedStringResource = kind == .mistralAPI
                 ? "Mistral denied access to the API budget. Check your seat and permissions."
                 : "Mistral denied access to the Vibe budget. Check your seat and permissions."
             AppLog.warn(LogTag.plugin(kind.rawValue), "\(account.cardID) budget access denied (HTTP 403)")
-            return ProviderUsage(plan: nil, lines: [], notice: message.english)
+            result = ProviderUsage(plan: nil, lines: [], notice: message.english)
+        } else {
+            try ProviderError.requireSuccess(response, kind: kind)
+            let mapper: MistralUsageMapper = kind == .mistralAPI ? .api : .vibe
+            result = try mapper.map(response.body)
         }
-        try ProviderError.requireSuccess(response, kind: account.kind)
-        let mapper: MistralUsageMapper = account.kind == .mistralAPI ? .api : .vibe
-        return try mapper.map(response.body)
+        guard kind == .mistralVibe else { return result }
+        // A seat can read its subscription even when access to the budget was denied.
+        if planRead.isDue(at: now()), mistralSubscriptionBackoff?.holds(at: now(), forced: true) != true {
+            try Task.checkCancellation()
+            var plan: String?
+            do {
+                let subscription = try await client.fetch(.subscription, for: current)
+                if subscription.statusCode == 429 {
+                    throw ProviderError.rateLimited(retryAfter: subscription.retryAfter(now: now()))
+                }
+                try ProviderError.requireSuccess(subscription, kind: kind)
+                mistralSubscriptionBackoff = nil
+                plan = try MistralUsageMapper.plan(subscription.body)
+            } catch {
+                try Task.checkCancellation()
+                if case ProviderError.rateLimited = error {
+                    mistralSubscriptionBackoff = .after(RefreshFailure(error: error), previous: mistralSubscriptionBackoff, now: now())
+                }
+                AppLog.warn(LogTag.plugin(kind.rawValue), "\(account.cardID) subscription unavailable.")
+            }
+            planRead.record(plan, at: now())
+        }
+        result.plan = planRead.value
+        return result
     }
 }
