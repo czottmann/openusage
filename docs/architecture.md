@@ -47,7 +47,7 @@ which swaps the runtimes in place and refreshes new ones. The status item and pa
   Both providers use the same sign-in view to open admin billing after OAuth succeeds.
   On restart WebKit reopens that session's store. Only the API card requests credits,
   after a fresh organization check. A blocked navigation can retry on the next refresh.
-  The API budget and Vibe windows use OAuth. Prepaid uses an isolated script on the admin
+  The API budget, Vibe windows and Vibe subscription use OAuth. Prepaid uses an isolated script on the admin
   billing page. WebKit manages the cookies. Removing the last account removes the store.
   TypeSafe keeps a WebKit store ID on each account. An isolated script on the console's
   billing page reads `/api/billing/overview` from the same origin. Only the HTTP status, retry delay,

@@ -13,6 +13,7 @@ final class MistralAPITests: XCTestCase {
             XCTAssertEqual(request.headers["x-external-organization-id"], "org")
             XCTAssertEqual(request.headers["x-external-workspace-id"], "ws")
             XCTAssertEqual(request.method, "GET")
+            if request.url.path == "/v1/billing/subscription" { return .json(#"{"plan_name":"TEAM"}"#) }
             XCTAssertEqual(request.url.absoluteString, "https://api.mistral.ai/v1/billing/budget")
             XCTAssertEqual(request.headers["Authorization"], "Bearer sample")
             return .json(#"""
@@ -39,6 +40,10 @@ final class MistralAPITests: XCTestCase {
         try store.remove(vibe.id)
         let remaining = try await runtime.refresh().get()
         XCTAssertEqual(remaining.lines, snapshot.lines)
+        XCTAssertNil(snapshot.plan)
+        XCTAssertNil(remaining.plan)
+        XCTAssertEqual(other.plan, "Team")
+        XCTAssertEqual(http.requests.filter { $0.url.path == "/v1/billing/subscription" }.count, 1)
         try store.remove(api.id)
         XCTAssertNil(try vault.load(api.credentialID))
         XCTAssertEqual(other.lines, [
