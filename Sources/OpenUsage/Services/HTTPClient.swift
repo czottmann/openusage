@@ -95,7 +95,11 @@ struct URLSessionHTTPClient: HTTPClient {
         urlRequest.allHTTPHeaderFields = request.headers
 
         let start = ContinuousClock.now
-        let (data, response) = try await Self.session.data(for: urlRequest)
+        // Mistral's ID and refresh tokens are scoped to different origins. Even a 307 must
+        // never forward a token exchange or a billing request to another service.
+        let mistral = ["auth.mistral.ai", "api.mistral.ai"].contains(request.url.host() ?? "")
+        if mistral { urlRequest.httpShouldHandleCookies = false }
+        let (data, response) = try await Self.session.data(for: urlRequest, delegate: mistral ? RejectRedirects() : nil)
         guard let http = response as? HTTPURLResponse else { throw ProviderError.invalidResponse }
 
         var headers: [String: String] = [:]
@@ -111,5 +115,14 @@ struct URLSessionHTTPClient: HTTPClient {
         let milliseconds = Int((duration / .milliseconds(1)).rounded())
         let endpoint = (request.url.host() ?? "") + request.url.path()
         return "\(request.method) \(endpoint) -> \(response.statusCode) (\(milliseconds) ms)"
+    }
+}
+
+private final class RejectRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }

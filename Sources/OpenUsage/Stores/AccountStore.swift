@@ -15,12 +15,14 @@ final class AccountStore {
     let credentialVault: any CredentialVault
     let hubKeys: any HubKeyVault
     @ObservationIgnored private let makeID: () -> UUID
+    private let removeWebSession: @MainActor (UUID) -> Void
     private let removeProfile: (UUID) throws -> Void
 
     init(
         defaults: UserDefaults = .standard,
         vault: any CredentialVault = KeychainCredentialVault(),
         hubKeys: any HubKeyVault = KeychainHubKeyVault(),
+        removeWebSession: @escaping @MainActor (UUID) -> Void = MistralWeb.remove,
         removeProfile: @escaping (UUID) throws -> Void = { try AntigravityCLI().remove(profile: $0) },
         makeID: @escaping () -> UUID = { UUID() }
     ) {
@@ -28,6 +30,7 @@ final class AccountStore {
         credentialVault = vault
         self.hubKeys = hubKeys
         self.makeID = makeID
+        self.removeWebSession = removeWebSession
         self.removeProfile = removeProfile
         let stored = Self.load(from: defaults)
         accounts = stored.accounts.map { account in
@@ -38,6 +41,9 @@ final class AccountStore {
             return named
         }
         hiddenEntries = stored.hiddenEntries
+        let cleanup = MistralWebCleanup(defaults: defaults)
+        cleanup.recoverInterruptedLogins()
+        if !cleanup.pending.isEmpty { Task { await cleanup.retry() } }
         hubs = defaults.data(forKey: Self.hubsStorageKey).flatMap { data in
             do {
                 return try JSONDecoder().decode([CLIProxyHub].self, from: data)
@@ -100,7 +106,7 @@ final class AccountStore {
             account.antigravityProfile = profile
         } else {
             do {
-                try credentialVault.save(credential, for: account.id)
+                try saveSignIn(credential, for: &account)
             } catch {
                 AppLog.error(LogTag.auth("accounts"), "could not save account: \(error.logDescription)")
                 throw error
@@ -152,19 +158,72 @@ final class AccountStore {
             persist()
             didChange?()
         } else {
-            try credentialVault.save(credential, for: id)
+            var updated = account
+            try saveSignIn(credential, for: &updated)
+            if updated.credentialID != account.credentialID {
+                // A fresh web sign-in upgrades both cards that explicitly shared this sign-in.
+                let upgrade = credential.hasMistralWebSession && sharesSignIn(account)
+                do {
+                    try removeSignIn(for: account, replacingShared: upgrade)
+                } catch {
+                    if !accounts.contains(where: { $0.credentialID == updated.credentialID }) {
+                        do { try removeSignIn(for: updated) }
+                        catch { AppLog.error(.auth, "Could not discard unlinked Mistral sign-in: \(error.logDescription)") }
+                    }
+                    throw error
+                }
+                if upgrade {
+                    for i in accounts.indices where accounts[i].mistralSessionID == account.mistralSessionID {
+                        accounts[i].mistralSessionID = updated.mistralSessionID
+                    }
+                }
+                accounts[index] = updated
+                persist()
+                didChange?()
+            }
         }
     }
 
-    private func removeSignIn(for account: Account) throws {
+    private func saveSignIn(_ credential: AccountCredential, for account: inout Account) throws {
+        if account.kind.otherMistralProvider != nil, let session = credential.mistralSessionID {
+            account.mistralSessionID = session
+            // Linking never writes a copied refresh token over a newer grant.
+            if accounts.contains(where: { $0.credentialID == session }) {
+                guard let saved = try credentialVault.load(session), saved.mistralSessionID == session,
+                      saved.signInIdentity == credential.signInIdentity else { throw CredentialVaultError.missingCredential }
+                return
+            }
+        }
+        try credentialVault.save(credential, for: account.credentialID)
+    }
+
+    func sharesSignIn(_ account: Account) -> Bool {
+        guard let session = account.mistralSessionID else { return false }
+        return accounts.contains { $0.id != account.id && $0.credentialID == session }
+    }
+
+    private func removeSignIn(for account: Account, replacingShared: Bool = false) throws {
         if let profile = account.antigravityProfile {
             try removeProfile(profile.id)
         } else {
-            try credentialVault.delete(account.id)
+            if let session = account.mistralSessionID {
+                if !replacingShared && sharesSignIn(account) { return }
+                let saved = try credentialVault.load(session)
+                guard saved == nil || saved?.mistralSessionID == session else { return }
+                try credentialVault.delete(session)
+                MistralSession.forget(session)
+                if saved == nil || saved?.hasMistralWebSession == true { removeWebSession(session) }
+            } else {
+                try credentialVault.delete(account.id)
+            }
         }
     }
 
     func finishSignIn(_ credential: AccountCredential, cli: AntigravityCLI?) {
+        if credential.hasMistralWebSession, let session = credential.mistralSessionID,
+           !accounts.contains(where: { $0.mistralSessionID == session }) {
+            removeWebSession(session)
+        }
         guard case .antigravity(let profile) = credential else { return }
         do {
             if accounts.contains(where: { $0.antigravityProfile?.id == profile.id }) {
@@ -181,7 +240,18 @@ final class AccountStore {
         if let account = accounts.first(where: { $0.id == id }), account.kind == .antigravity {
             return account.antigravityProfile.map(AccountCredential.antigravity)
         }
-        return try credentialVault.load(id)
+        return try credentialVault.load(accounts.first { $0.id == id }?.credentialID ?? id)
+    }
+
+    /// Legacy Mistral keys carry no user or organization. Once linked, a missing session
+    /// must never unlock replacement by an arbitrary account.
+    func savedIdentity(for account: Account) throws -> String? {
+        let saved = try credential(for: account.id)
+        if let session = account.mistralSessionID,
+           saved?.mistralSessionID != session || saved?.signInIdentity == nil {
+            throw ProviderError.unavailable("OpenUsage couldn't verify this Mistral account in Keychain. Check Keychain access or use Add New Account.")
+        }
+        return saved?.signInIdentity
     }
 
     /// Matches a direct sign-in by organization or credential identity. A missing Keychain item
@@ -329,5 +399,6 @@ final class AccountStore {
             return AppLog.error(LogTag.auth("accounts"), "could not encode the account list")
         }
         defaults.set(list, forKey: Self.storageKey)
+        MistralWebCleanup(defaults: defaults).adopted(accounts)
     }
 }

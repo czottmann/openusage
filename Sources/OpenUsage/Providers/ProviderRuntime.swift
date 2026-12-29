@@ -30,6 +30,7 @@ struct ProviderUsage: Equatable, Sendable {
     var lines: [MetricLine]
     /// Kept in English, as a provider's own notice is, and shown in the app's language when the catalog has it.
     var notice: String?
+    var needsMistralSignIn = false
     var history: UsageHistory?
     /// Row titles this reading renames, keyed by line label. Each title is kept in English and shown in the app's language.
     var lineTitles: [String: String] = [:]

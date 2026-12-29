@@ -51,7 +51,7 @@ If Claude reports only Weekly, it appears on its own. If Session becomes availab
 | Grok | Weekly |
 | Grok Build | Total Usage |
 | Ollama | First available of Session, Weekly, Monthly, or Extra Usage |
-| Mistral API | Monthly |
+| Mistral API | Monthly, or Prepaid if Monthly is unavailable |
 | Mistral Vibe, OpenCode | Session, Weekly, and Monthly |
 | OpenAI API | None by default. Select Today or This Month to show costs. |
 | OpenRouter | Balance |

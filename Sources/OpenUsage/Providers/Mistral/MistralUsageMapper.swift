@@ -5,39 +5,48 @@ enum MistralUsageMapper: String {
     case vibe = "vibe_budget"
 
     func map(_ body: Data) throws -> ProviderUsage {
-        guard let budget = ProviderParse.jsonObject(body)?[rawValue] as? [String: Any] else {
-            throw ProviderError.invalidResponse
+        guard let root = ProviderParse.jsonObject(body), root["error"] == nil else { throw ProviderError.invalidResponse }
+        if root[rawValue] is NSNull || root[rawValue] == nil {
+            let notice: LocalizedStringResource = self == .api
+                ? "Mistral did not report an API budget."
+                : "Mistral did not report a Vibe budget."
+            return ProviderUsage(plan: nil, lines: [], notice: notice.english)
         }
-        if self == .api || budget["initial_budget"] != nil {
-            guard let amount = ProviderParse.number(budget["initial_budget"]) else { throw ProviderError.invalidResponse }
-            guard amount > 0 else {
-                if self == .api {
-                    throw ProviderError.unavailable("This account has no included Mistral API budget.")
-                }
-                throw ProviderError.unavailable("This account has no included Mistral Vibe budget.")
-            }
+        guard let budget = root[rawValue] as? [String: Any] else { throw ProviderError.invalidResponse }
+        // Newer responses replace initial_budget with the explicit included flag.
+        let included: Bool?
+        if let flag = budget["included"], !(flag is NSNull) {
+            included = (flag as? String).flatMap(Bool.init) ?? (flag as? Bool)
+        } else {
+            included = ProviderParse.number(budget["initial_budget"]).map { $0 > 0 }
         }
-        guard let reset = ProviderParse.date(budget["reset_at"]) else { throw ProviderError.invalidResponse }
-
+        let windows = (budget["windows"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
         var lines: [MetricLine] = []
-        if self == .vibe, let raw = budget["windows"], !(raw is NSNull) {
-            guard let windows = raw as? [[String: Any]] else { throw ProviderError.invalidResponse }
+        if self == .vibe {
             for (name, label, period) in [("5h", "Session", MetricPeriod.sessionMs), ("week", "Weekly", MetricPeriod.weekMs)] {
-                guard let window = windows.first(where: { $0["name"] as? String == name }) else { continue }
-                let date = ProviderParse.date(window["resets_at"])
-                guard date != nil || window["resets_at"] is NSNull else { throw ProviderError.invalidResponse }
-                lines.append(.percent(label, try percentage(window), resetsAt: date, periodMs: period))
+                guard let window = windows.first(where: { $0["name"] as? String == name }),
+                      let value = percentage(window) else { continue }
+                lines.append(.percent(label, value, resetsAt: ProviderParse.date(window["resets_at"]), periodMs: period))
             }
         }
-        // The billing period is also present on plans that omit the windows array.
-        lines.append(.percent("Monthly", try percentage(budget), resetsAt: reset, periodMs: MetricPeriod.monthMs))
+        let month = windows.first { $0["name"] as? String == "month" }
+        if included == true || (self == .vibe && included == nil && budget["initial_budget"] == nil && (budget["included"] == nil || budget["included"] is NSNull)),
+           let value = percentage(budget) ?? month.flatMap(percentage) {
+            let reset = ProviderParse.date(budget["reset_at"]) ?? ProviderParse.date(month?["resets_at"])
+            lines.append(.percent("Monthly", value, resetsAt: reset, periodMs: MetricPeriod.monthMs))
+        }
+        if lines.isEmpty {
+            guard included == false else { throw ProviderError.invalidResponse }
+            let notice: LocalizedStringResource = self == .api
+                ? "This account has no included Mistral API budget."
+                : "This account has no included Mistral Vibe budget."
+            return ProviderUsage(plan: nil, lines: [], notice: notice.english)
+        }
         return ProviderUsage(plan: nil, lines: lines)
     }
 
-    private func percentage(_ budget: [String: Any]) throws -> Double {
-        guard let value = ProviderParse.number(budget["usage_percentage"]), (0...100).contains(value) else {
-            throw ProviderError.invalidResponse
-        }
+    private func percentage(_ budget: [String: Any]) -> Double? {
+        guard let value = ProviderParse.number(budget["usage_percentage"]), (0...100).contains(value) else { return nil }
         return value
     }
 }

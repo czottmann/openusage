@@ -28,7 +28,9 @@ struct AccountDetailView: View {
                     let account = container.accounts.account(cardID: providerID)
                     if provider.isEnabled, account?.authMethod == .oauth,
                        account?.kind != .vercel || (checkedAccountID == providerID && keyAccountID != providerID),
-                       problem != nil || keyAccountID == providerID {
+                       account?.kind.otherMistralProvider != nil
+                        ? dataStore.errorMessage(for: providerID) != nil || dataStore.snapshots[providerID]?.needsMistralSignIn == true
+                        : problem != nil || keyAccountID == providerID {
                         signInAgainRow
                     }
                     metricsCard
@@ -44,7 +46,9 @@ struct AccountDetailView: View {
                             title: "Remove Account…",
                             question: String(localized: "Remove \(provider.fullName)?"),
                             confirmation: "Remove Account",
-                            message: "Its sign-in is deleted from this Mac. You can add the account again at any time.",
+                            message: account.map(container.accounts.sharesSignIn) == true
+                                ? "The other Mistral account will stay signed in."
+                                : "Its sign-in is deleted from this Mac. You can add the account again at any time.",
                             remove: removeAccount
                         )
                     }

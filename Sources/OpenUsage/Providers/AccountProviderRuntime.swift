@@ -22,6 +22,8 @@ final class AccountProviderRuntime: ProviderRuntime {
     /// One renewal at a time: a provider that rotates refresh tokens refuses a second renewal sent with
     /// the same one, so a caller that needs a renewal while one is in flight waits for its tokens, and a
     /// caller whose tokens another renewal already replaced takes the stored ones.
+    let mistralSession: MistralSession?
+    var readMistralPrepaid: @MainActor (UUID) async -> MistralPrepaid = MistralWeb.prepaid
     private var renewal: Task<OAuthTokens, Error>?
     /// Tokens a renewal granted that the Keychain refused to save. The provider may already have spent
     /// the refresh token they replace, so they stand in for the stored credential until they are saved.
@@ -46,6 +48,7 @@ final class AccountProviderRuntime: ProviderRuntime {
         claudeSessions: ClaudeSessions = ClaudeSessions()
     ) {
         self.account = account
+        mistralSession = account.mistralSessionID.map(MistralSession.shared)
         claude = ClaudeAccountState(sessions: claudeSessions)
         self.vault = vault
         self.http = http
@@ -143,6 +146,10 @@ final class AccountProviderRuntime: ProviderRuntime {
             guard let profile = account.antigravityProfile else { throw refusedCredential }
             return .antigravity(profile)
         }
+        if let mistralSession, let pending = mistralSession.pending {
+            await mistralSession.persist(pending, in: vault)
+            return .oauth(pending)
+        }
         if let unsavedRenewal {
             await saveRenewal(unsavedRenewal)
             return .oauth(unsavedRenewal)
@@ -151,7 +158,7 @@ final class AccountProviderRuntime: ProviderRuntime {
             _ = try? await stale.value
             if credentialLoad?.task == stale { credentialLoad = nil }
         }
-        let load = credentialLoad?.task ?? Task { try await loadOffMainActor { [vault, account] in try vault.load(account.id) } }
+        let load = credentialLoad?.task ?? Task { try await loadOffMainActor { [vault, account] in try vault.load(account.credentialID) } }
         credentialLoad = (load, credentialWrites)
         defer { if credentialLoad?.task == load { credentialLoad = nil } }
         guard let credential = try await load.value else { throw refusedCredential }
@@ -241,24 +248,45 @@ final class AccountProviderRuntime: ProviderRuntime {
         return (tokens, response)
     }
 
-    private func renewedTokens(
+    func renewedTokens(
         _ tokens: OAuthTokens,
         grant: @escaping @Sendable (String, any HTTPClient, Date) async throws -> OAuthGrant
     ) async throws -> OAuthTokens {
+        if let shared = mistralSession?.renewal { return try await shared.value }
         if let renewal { return try await renewal.value }
         guard let refreshToken = tokens.refreshToken else { return tokens }
         let renewal = Task {
-            defer { self.renewal = nil }
-            if case .oauth(let stored)? = try? await loadCredential(), stored.accessToken != tokens.accessToken { return stored }
+            defer {
+                self.renewal = nil
+                mistralSession?.renewal = nil
+            }
+            if let session = mistralSession {
+                if let pending = session.pending, pending != tokens { return pending }
+                if session.pending == nil {
+                    let current = try await loadOffMainActor { [vault] in try vault.load(session.id) }
+                    guard case .oauth(let stored) = current else { throw CredentialVaultError.missingCredential }
+                    if stored != tokens { return stored }
+                }
+            } else if case .oauth(let stored)? = try? await loadCredential(), stored.accessToken != tokens.accessToken {
+                return stored
+            }
             var tokens = tokens
             let granted = try await grant(refreshToken, http, now())
             tokens.accessToken = granted.accessToken
             if let refresh = granted.refreshToken { tokens.refreshToken = refresh }
             tokens.expiresAt = granted.expiresAt
-            await saveRenewal(tokens)
+            if let mistralSession {
+                await mistralSession.persist(tokens, in: vault)
+            } else {
+                await saveRenewal(tokens)
+            }
             return tokens
         }
-        self.renewal = renewal
+        if let mistralSession {
+            mistralSession.renewal = renewal
+        } else {
+            self.renewal = renewal
+        }
         return try await renewal.value
     }
 
@@ -354,20 +382,6 @@ final class AccountProviderRuntime: ProviderRuntime {
         return try await cursorUsage(usage, client: CursorUsageClient(http: http, accessToken: tokens.accessToken))
     }
 
-    private func refreshMistral(_ credential: AccountCredential) async throws -> ProviderUsage {
-        guard case .apiKey(let key) = credential else { throw ProviderError.invalidResponse }
-        let response = try await MistralUsageClient(http: http).fetchBudget(apiKey: key)
-        if response.statusCode == 403, ProviderError.isAuthFailure(response) {
-            if account.kind == .mistralAPI {
-                throw ProviderError.unavailable("Mistral denied access to the API budget. Check your seat and permissions.")
-            }
-            throw ProviderError.unavailable("Mistral denied access to the Vibe budget. Check your seat and permissions.")
-        }
-        try ProviderError.requireSuccess(response, kind: account.kind)
-        let mapper: MistralUsageMapper = account.kind == .mistralAPI ? .api : .vibe
-        return try mapper.map(response.body)
-    }
-
     private func refreshOllama(_ credential: AccountCredential) async throws -> ProviderUsage {
         guard case .apiKey(let key) = credential else { throw ProviderError.invalidResponse }
         let client = OllamaUsageClient(http: http)
@@ -442,7 +456,7 @@ final class AccountProviderRuntime: ProviderRuntime {
         let previous = credentialWrite
         let write = Task { [vault, account] in
             _ = await previous?.result
-            try await loadOffMainActor { try vault.update(credential, for: account.id) }
+            try await loadOffMainActor { try vault.update(credential, for: account.credentialID) }
         }
         credentialWrite = write
         try await write.value
@@ -463,6 +477,7 @@ final class AccountProviderRuntime: ProviderRuntime {
     /// the sign-in replacing this runtime. `resumeRenewals` undoes it if the replacement doesn't go through.
     func stopRenewals() async {
         renewalsStopped = true
+        // Mistral renews into its own session slot. A different card may still need that grant.
         renewal?.cancel()
         _ = try? await renewal?.value
         _ = await credentialWrite?.result
@@ -492,6 +507,7 @@ final class AccountProviderRuntime: ProviderRuntime {
         let usage = try await refresh(credential)
         var snapshot = ProviderSnapshot(provider: provider, plan: usage.plan, lines: usage.lines, notice: usage.notice)
         if case .antigravity(let profile) = credential { snapshot.antigravityProfileID = profile.id }
+        if usage.needsMistralSignIn { snapshot.needsMistralSignIn = true }
         snapshot.lineTitles = usage.lineTitles.isEmpty ? nil : usage.lineTitles
         if account.kind == .claude { snapshot.resetGrants = claudeResetGrants(claude.session) }
         HistoryRow.append(to: &snapshot, for: widgetDescriptors, in: usage.history)

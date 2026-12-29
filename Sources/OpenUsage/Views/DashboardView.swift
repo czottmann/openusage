@@ -42,7 +42,6 @@ struct DashboardView: View {
                 }
             }
             .coordinateSpace(name: ReorderSpace.name)
-            .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
             .sheet(isPresented: $popover.isAddingAccount, onDismiss: { popover.signingInAgainProviderID = nil }) {
                 AddAccountSheet(flow: AddAccountFlow(
                     store: container.accounts,
@@ -51,6 +50,7 @@ struct DashboardView: View {
                     signingInAgainTo: popover.signingInAgainProviderID.flatMap(container.accounts.account(cardID:))
                 ))
             }
+            .environment(\.concealsAccountNames, container.hideFromScreenShare.isConcealing)
             .background(
                 PopoverKeyReader { key in
                     switch key {

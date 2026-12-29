@@ -760,6 +760,16 @@
         }
       }
     },
+    "Choose a Workspace" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择工作区"
+          }
+        }
+      }
+    },
     "Choose a provider to sign in to." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1276,26 +1286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已启用"
-          }
-        }
-      }
-    },
-    "Enter a Mistral API key for the workspace you use with Vibe. OpenUsage stores it in Keychain. Session and Weekly are personal. Monthly can cover your organization if you have permission." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入你使用 Vibe 的工作区的 Mistral API 密钥。OpenUsage 会将密钥存储在钥匙串中。会话和每周限额仅适用于你个人。如果你有相应权限，每月预算可能涵盖整个组织。"
-          }
-        }
-      }
-    },
-    "Enter a Mistral API key for your workspace. OpenUsage stores it in Keychain. Monthly shows the API budget included for you or your seat. With permission, it shows your organization's budget instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入你的工作区的 Mistral API 密钥。OpenUsage 会将密钥存储在钥匙串中。每月用量显示你个人或席位所含的 API 预算。如果你有相应权限，则显示整个组织的预算。"
           }
         }
       }
@@ -1916,6 +1906,16 @@
         }
       }
     },
+    "Mistral could not report the API budget." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 无法提供 API 预算。"
+          }
+        }
+      }
+    },
     "Mistral denied access to the API budget. Check your seat and permissions." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1932,6 +1932,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mistral 拒绝访问 Vibe 预算。请检查你的席位和权限。"
+          }
+        }
+      }
+    },
+    "Mistral did not report a Vibe budget." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 未提供 Vibe 预算。"
+          }
+        }
+      }
+    },
+    "Mistral did not report an API budget." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 未提供 API 预算。"
+          }
+        }
+      }
+    },
+    "Mistral did not report the prepaid balance." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 未提供预付余额。"
+          }
+        }
+      }
+    },
+    "Mistral returned no accessible workspaces. Check your membership." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral 未返回可访问的工作区。请检查你的成员资格。"
           }
         }
       }
@@ -2366,6 +2406,16 @@
         }
       }
     },
+    "OpenUsage couldn't verify this Mistral account in Keychain. Check Keychain access or use Add New Account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenUsage 无法在钥匙串中验证此 Mistral 账户。请检查钥匙串访问权限或使用“添加新账户”。"
+          }
+        }
+      }
+    },
     "OpenUsage couldn’t check every Vercel team for a Token Pass. Click Try Again or use an AI Gateway API key." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2612,6 +2662,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果浏览器显示了授权码，请粘贴到这里。"
+          }
+        }
+      }
+    },
+    "Prepaid" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预付余额"
+          }
+        }
+      }
+    },
+    "Prepaid requires a single verified Mistral organization." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当账户属于一个已验证的 Mistral 组织时，才能显示预付余额。"
           }
         }
       }
@@ -3046,6 +3116,16 @@
         }
       }
     },
+    "Reuse a sign-in for the same account and organization, or sign in separately." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用同一账户和组织的现有登录信息，或单独登录。"
+          }
+        }
+      }
+    },
     "Reviews" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3092,6 +3172,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存的总用量"
+          }
+        }
+      }
+    },
+    "Select a Mistral workspace and organization." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 Mistral 工作区和组织。"
           }
         }
       }
@@ -3246,6 +3336,16 @@
         }
       }
     },
+    "Sign In Separately" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单独登录"
+          }
+        }
+      }
+    },
     "Sign In to %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3276,12 +3376,52 @@
         }
       }
     },
+    "Sign In with Mistral" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Mistral 登录"
+          }
+        }
+      }
+    },
+    "Sign in again to check the Mistral prepaid balance." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新登录以查看 Mistral 预付余额。"
+          }
+        }
+      }
+    },
     "Sign in again with the Antigravity CLI to read usage." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请通过 Antigravity CLI 重新登录以读取用量。"
+          }
+        }
+      }
+    },
+    "Sign in directly with Mistral in the OpenUsage window. Third-party sign-in is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 OpenUsage 窗口中直接使用 Mistral 登录。不支持第三方登录。"
+          }
+        }
+      }
+    },
+    "Sign in directly with Mistral. Third-party sign-in is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请直接使用 Mistral 登录。不支持第三方登录。"
           }
         }
       }
@@ -3658,6 +3798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缺少 CLIProxyAPI Hub（%@）的管理密钥，请在“账户”中替换。"
+          }
+        }
+      }
+    },
+    "The other Mistral account will stay signed in." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个 Mistral 账户将保持登录状态。"
           }
         }
       }

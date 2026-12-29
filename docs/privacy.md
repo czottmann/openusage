@@ -6,7 +6,14 @@ Keychain items, auth files, logs, databases, or environment variables.
 ## Credentials stored on this Mac
 
 - OAuth tokens and API keys that OpenUsage manages live in the app's own Keychain service
-  (`com.robinebers.openusage.accounts`), one item per account. Removing an account deletes its item.
+  (`com.robinebers.openusage.accounts`), one item per sign-in. Removing the last account that
+  uses a sign-in deletes its item.
+- [Mistral API and Vibe](providers.md#mistral-api) can share one sign-in. WebKit keeps a separate
+  persistent store for each sign-in and manages its cookies. OpenUsage reads prepaid credits on
+  the admin billing page without sending OAuth tokens there. OpenUsage removes the web store
+  when you cancel sign-in or remove the last linked account. If removal fails, OpenUsage keeps
+  the store ID in preferences and retries on the next launch. It also tracks unfinished sign-ins
+  by store ID so it can remove abandoned stores after an interruption.
 - For [Antigravity](providers.md#antigravity), Google's CLI stores credentials in a private folder
   for each account under Application Support. OpenUsage saves the profile ID and any reported
   email with the account. Removing the account deletes its private folder. Your usual CLI sign-in

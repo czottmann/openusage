@@ -86,7 +86,7 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
                         .init(label: "Usage Dashboard", url: URL(string: "https://github.com/settings/billing")!)]
         case .devin: [.init(label: "Usage Dashboard", url: URL(string: "https://app.devin.ai/settings/plans")!)]
         case .grok: [.init(label: "Usage Dashboard", url: URL(string: "https://grok.com/?_s=usage")!)]
-        case .mistralAPI, .mistralVibe: [.init(label: "API Keys", url: MistralUsageClient.keysPage)]
+        case .mistralAPI, .mistralVibe: [.init(label: "Usage Dashboard", url: URL(string: "https://console.mistral.ai/")!)]
         case .muse: [.init(label: "Usage Dashboard", url: URL(string: "https://dev.meta.ai/usage")!)]
         case .ollama: [.init(label: "Usage Dashboard", url: URL(string: "https://ollama.com/settings")!),
                        .init(label: "API Keys", url: URL(string: "https://ollama.com/settings/keys")!)]
@@ -103,12 +103,20 @@ enum ProviderKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    var otherMistralProvider: ProviderKind? {
+        switch self {
+        case .mistralAPI: .mistralVibe
+        case .mistralVibe: .mistralAPI
+        default: nil
+        }
+    }
+
     var authMethods: [ProviderAuthMethod] {
         switch self {
         case .claude, .codex, .cursor, .amp, .antigravity, .devin, .grok, .muse: [.oauth]
         case .capy: [.apiKey(keyPage: URL(string: "https://capy.ai/settings/api")!)]
         case .copilot: [.oauth, .organizationToken]
-        case .mistralAPI, .mistralVibe: [.apiKey(keyPage: MistralUsageClient.keysPage)]
+        case .mistralAPI, .mistralVibe: [.oauth]
         case .ollama: [.apiKey(keyPage: URL(string: "https://ollama.com/settings/keys")!)]
         case .openAIAPI: [.apiKey(keyPage: OpenAIUsageClient.keysPage)]
         case .opencodeGo: [.oauth, .apiKey(keyPage: URL(string: "https://opencode.ai/console")!)]
@@ -133,6 +141,9 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
     /// account has none.
     var hub: HubLink?
     var antigravityProfile: AntigravityProfile?
+    /// Only Mistral can share a Keychain item across two dashboard accounts.
+    var mistralSessionID: UUID?
+    var credentialID: UUID { kind.otherMistralProvider == nil ? id : mistralSessionID ?? id }
     let addedAt: Date
     /// A disabled account keeps its place, name, settings, and sign-in, but isn't refreshed or shown.
     var isEnabled = true
@@ -160,7 +171,7 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, label, organization, domain, hub, antigravityProfile, addedAt, isEnabled
+        case id, kind, label, organization, domain, hub, antigravityProfile, mistralSessionID, addedAt, isEnabled
     }
 
     init(from decoder: Decoder) throws {
@@ -172,6 +183,9 @@ struct Account: Codable, Identifiable, Hashable, Sendable {
         domain = try container.decodeIfPresent(String.self, forKey: .domain)
         hub = try container.decodeIfPresent(HubLink.self, forKey: .hub)
         antigravityProfile = try container.decodeIfPresent(AntigravityProfile.self, forKey: .antigravityProfile)
+        if kind.otherMistralProvider != nil {
+            mistralSessionID = try container.decodeIfPresent(UUID.self, forKey: .mistralSessionID)
+        }
         addedAt = try container.decode(Date.self, forKey: .addedAt)
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
     }

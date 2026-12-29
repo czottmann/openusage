@@ -3,12 +3,15 @@ import XCTest
 
 @MainActor
 final class MistralAPITests: XCTestCase {
-    func testSharedKeyKeepsAccountsAndBudgetsSeparate() async throws {
-        let kind = try XCTUnwrap(ProviderKind(rawValue: "mistral-api"))
+    func testSharedSignInKeepsAccountsAndBudgetsSeparate() async throws {
+        let kind = ProviderKind.mistralAPI
         let vault = InMemoryCredentialVault()
         let store = AccountStore(defaults: isolatedDefaults(), vault: vault)
-        let vibe = try store.add(kind: .mistralVibe, label: "Vibe", credential: .apiKey("sample"))
+        let credential = mistralCredential(session: UUID())
+        let vibe = try store.add(kind: .mistralVibe, label: "Vibe", credential: credential)
         let http = RoutingHTTPClient { request in
+            XCTAssertEqual(request.headers["x-external-organization-id"], "org")
+            XCTAssertEqual(request.headers["x-external-workspace-id"], "ws")
             XCTAssertEqual(request.method, "GET")
             XCTAssertEqual(request.url.absoluteString, "https://api.mistral.ai/v1/billing/budget")
             XCTAssertEqual(request.headers["Authorization"], "Bearer sample")
@@ -17,20 +20,27 @@ final class MistralAPITests: XCTestCase {
              "vibe_budget":{"usage_percentage":77,"reset_at":"2026-08-12T00:00:00Z"}}
             """#)
         }
-        let login = APIKeyLogin(kind: kind, http: http)
-        let input = AsyncStream<String> { $0.yield("sample"); $0.finish() }
-        let result = try await login.login(prompt: { _ in }, pastedCode: input)
-        XCTAssertEqual(result.label, "Mistral API")
-        let api = try store.add(kind: kind, label: result.label, credential: result.credential)
+        let flow = AddAccountFlow(store: store, openURL: { _ in XCTFail("Opened the browser") })
+        flow.choose(kind)
+        XCTAssertEqual(flow.reusableAccounts.map(\.id), [vibe.id])
+        flow.reuse(try XCTUnwrap(flow.reusableAccounts.first))
+        while flow.isWorking { await Task.yield() }
+        XCTAssertTrue(flow.isFinished)
+        let api = try XCTUnwrap(store.accounts.last)
+        XCTAssertEqual(api.mistralSessionID, vibe.mistralSessionID)
         XCTAssertNotEqual(api.cardID, vibe.cardID)
         let runtime = AccountProviderRuntime(account: api, vault: vault, http: http)
         let snapshot = try await runtime.refresh().get()
-        XCTAssertEqual(runtime.widgetDescriptors.map(\.key), ["monthly"])
+        XCTAssertEqual(runtime.widgetDescriptors.map(\.key), ["monthly", "prepaid"])
         XCTAssertEqual(snapshot.lines, [
             .percent("Monthly", 42.5, resetsAt: ProviderParse.date("2026-08-01T00:00:00Z"), periodMs: MetricPeriod.monthMs)
         ])
-        try store.remove(api.id)
         let other = try await AccountProviderRuntime(account: vibe, vault: vault, http: http).refresh().get()
+        try store.remove(vibe.id)
+        let remaining = try await runtime.refresh().get()
+        XCTAssertEqual(remaining.lines, snapshot.lines)
+        try store.remove(api.id)
+        XCTAssertNil(try vault.load(api.credentialID))
         XCTAssertEqual(other.lines, [
             .percent("Monthly", 77, resetsAt: ProviderParse.date("2026-08-12T00:00:00Z"), periodMs: MetricPeriod.monthMs)
         ])
@@ -50,11 +60,11 @@ final class MistralAPITests: XCTestCase {
 
     func testMissingOrInvalidAPIBudgetDoesNotShowUsage() async throws {
         for body in [
-            #"{"vibe_budget":{"usage_percentage":12,"reset_at":"2026-08-01T00:00:00Z"}}"#,
+            #"{"api_budget":[]}"#,
             #"{"api_budget":{"usage_percentage":0,"reset_at":"2026-08-01T00:00:00Z"}}"#,
             #"{"api_budget":{"initial_budget":"bad","usage_percentage":0,"reset_at":"2026-08-01T00:00:00Z"}}"#,
             #"{"api_budget":{"initial_budget":100,"usage_percentage":101,"reset_at":"2026-08-01T00:00:00Z"}}"#,
-            #"{"api_budget":{"initial_budget":100,"usage_percentage":0,"reset_at":null}}"#
+            #"{"api_budget":{"initial_budget":100,"usage_percentage":true,"reset_at":null}}"#
         ] {
             let result = try await refresh(body)
             XCTAssertEqual(result.failure?.message, ProviderError.invalidResponse.localizedDescription)
@@ -62,24 +72,29 @@ final class MistralAPITests: XCTestCase {
         for amount in ["0", #""-1""#] {
             let body = #"{"api_budget":{"initial_budget":\#(amount),"usage_percentage":0,"reset_at":"2026-08-01T00:00:00Z"}}"#
             let result = try await refresh(body)
-            XCTAssertEqual(result.failure?.message, "This account has no included Mistral API budget.")
+            XCTAssertEqual(try result.get().notice, "This account has no included Mistral API budget.")
+            XCTAssertTrue(try result.get().lines.isEmpty)
         }
     }
 
-    func testRejectedKeyAndUnavailableSeatDoNotExposeSecrets() async throws {
+    func testExpiredSessionAndUnavailableSeatDoNotExposeSecrets() async throws {
         for (status, expected) in [
-            (401, "Mistral API rejected the API key. Replace it on the account's page."),
+            (401, "Mistral API sign-in expired. Sign in again to keep reading usage."),
             (403, "Mistral denied access to the API budget. Check your seat and permissions.")
         ] {
             let result = try await refresh(#"{"error":"private body"}"#, status: status)
-            XCTAssertEqual(result.failure?.message, expected)
-            XCTAssertEqual(result.failure?.logMessage, expected)
+            if status == 403 {
+                XCTAssertEqual(try result.get().notice, expected)
+            } else {
+                XCTAssertEqual(result.failure?.message, expected)
+                XCTAssertEqual(result.failure?.logMessage, expected)
+            }
         }
     }
 
     private func refresh(_ body: String, status: Int = 200) async throws -> Result<ProviderSnapshot, RefreshFailure> {
         let http = RoutingHTTPClient { _ in .json(body, status: status) }
-        let runtime = try AccountProviderRuntime.forTesting(.mistralAPI, credential: .apiKey("private key"), http: http)
+        let runtime = try AccountProviderRuntime.forTesting(.mistralAPI, credential: mistralCredential(), http: http)
         return await runtime.refresh()
     }
 }
