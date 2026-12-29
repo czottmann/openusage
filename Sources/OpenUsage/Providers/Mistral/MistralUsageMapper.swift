@@ -4,22 +4,30 @@ enum MistralUsageMapper: String {
     case api = "api_budget"
     case vibe = "vibe_budget"
 
-    static func plan(_ body: Data) throws -> String {
+    func plan(_ body: Data) throws -> String {
         guard let root = ProviderParse.jsonObject(body), root["error"] == nil else { throw ProviderError.invalidResponse }
-        if let enterprise = root["enterprise"], !(enterprise is NSNull) {
-            // The billing API documents strings but can also return JSON booleans.
-            let flag = (enterprise as? String).flatMap(Bool.init)
-                ?? (CFGetTypeID(enterprise as CFTypeRef) == CFBooleanGetTypeID() ? enterprise as? Bool : nil)
-            guard let flag else { throw ProviderError.invalidResponse }
-            if flag { return "Enterprise" }
+        // The billing API documents strings but can also return JSON booleans.
+        func flag(_ value: Any?) -> Bool? {
+            guard let value else { return nil }
+            if let string = value as? String { return Bool(string) }
+            return CFGetTypeID(value as CFTypeRef) == CFBooleanGetTypeID() ? value as? Bool : nil
         }
-        switch root["plan_name"] as? String {
-        case "FREE": return "Free"
-        case "INDIVIDUAL": return "Individual"
-        case "EDU": return "Edu"
-        case "TEAM": return "Team"
-        default: throw ProviderError.invalidResponse
+
+        let enterprise = flag(root["enterprise"])
+        if let value = root["enterprise"], !(value is NSNull), enterprise == nil { throw ProviderError.invalidResponse }
+        let name: String
+        if enterprise == true {
+            name = "Enterprise"
+        } else {
+            name = switch root["plan_name"] as? String {
+            case "FREE": "Free"
+            case "INDIVIDUAL": "Individual"
+            case "EDU": "Edu"
+            case "TEAM": "Team"
+            default: throw ProviderError.invalidResponse
+            }
         }
+        return self == .api && flag(root["payg_enabled"]) == true ? "\(name) · PAYG" : name
     }
 
     func map(_ body: Data) throws -> ProviderUsage {

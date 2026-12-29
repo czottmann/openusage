@@ -43,10 +43,10 @@ final class MistralVibeTests: XCTestCase {
             (#"{"plan_name":"TEAM","enterprise":true}"#, "Enterprise"),
             (#"{"plan_name":"FREE","enterprise":"true"}"#, "Enterprise")
         ] {
-            XCTAssertEqual(try MistralUsageMapper.plan(Data(body.utf8)), expected)
+            XCTAssertEqual(try MistralUsageMapper.vibe.plan(Data(body.utf8)), expected)
         }
         for body in ["{}", #"{"plan_name":"UNKNOWN"}"#, #"{"enterprise":1}"#, #"{"error":"private","plan_name":"TEAM"}"#] {
-            XCTAssertThrowsError(try MistralUsageMapper.plan(Data(body.utf8)))
+            XCTAssertThrowsError(try MistralUsageMapper.vibe.plan(Data(body.utf8)))
         }
     }
 

@@ -18,6 +18,7 @@ final class MistralWebTests: XCTestCase {
             if request.url.path == "/v1/users/me/organizations" {
                 return .json(#"{"organizations":[{"id":"org"}]}"#)
             }
+            if request.url.path == "/v1/billing/subscription" { return .json(#"{"plan_name":"FREE","payg_enabled":"true"}"#) }
             return .json(body, status: status)
         }
     }
@@ -51,6 +52,7 @@ final class MistralWebTests: XCTestCase {
                 return .amount(balance)
             }
             let snapshot = try await runtime.refresh().get()
+            XCTAssertEqual(snapshot.plan, status == 200 || status == 403 ? "Free · PAYG" : nil)
             XCTAssertEqual(snapshot.lines.map(\.label), body == monthly ? ["Monthly", "Prepaid"] : ["Prepaid"])
             XCTAssertEqual(snapshot.needsMistralSignIn == true, status == 401)
             let data = LimitsEnvelope(providers: [api.provider], snapshots: [api.cardID: snapshot]).data
